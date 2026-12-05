@@ -30,8 +30,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-const mongoUrl1 = process.env.MONGO_URL1;
-const mongoUrl2 = process.env.MONGO_URL2;
+const mongoUrl = process.env.MONGO_URL;
 
 main()
   .then(() => {
@@ -40,12 +39,8 @@ main()
   .catch((err) => console.log(err));
 
 async function main() {
-  await mongoose.connect(mongoUrl2);
+  await mongoose.connect(mongoUrl);
 }
-
-// async function main() {
-//   await mongoose.connect(mongoUrl1);
-// }
 
 app.use("/user", userRoutes);
 app.use("/admin", adminRoutes);
