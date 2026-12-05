@@ -21,7 +21,8 @@ export default function Body(props) {
   });
   let name, value;
 
-  let [isLog, setIsLog] = useState(false);
+  const [adminLog, setAdminLog] = useState(false);
+  const [userLog, setUserLog] = useState(false);
   const [resotp, setResotp] = useState();
   const [showOtpPopup, setShowOtpPopup] = useState(false);
   const [otp, setOtp] = useState();
@@ -38,7 +39,7 @@ export default function Body(props) {
 
   const adsubmit = async (event) => {
     event.preventDefault();
-    setIsLog(true);
+    setAdminLog(true);
     const toastId = toast.loading("Logging in, please wait...", {
       position: "top-center",
     });
@@ -57,7 +58,7 @@ export default function Body(props) {
 
         navigate("/admdashboard");
       } else {
-        setIsLog(false);
+        setAdminLog(false);
         toast.error("Invalid Id or Password!", {
           position: "top-center",
           autoClose: 2000,
@@ -65,6 +66,7 @@ export default function Body(props) {
       }
     } catch (e) {
       toast.dismiss(toastId);
+      setAdminLog(false);
       toast.error("Something went wrong!", {
         position: "top-center",
         autoClose: 2000,
@@ -74,6 +76,7 @@ export default function Body(props) {
 
   const otpSend = async (event) => {
     event.preventDefault();
+    setUserLog(true);
     const toastId = toast.loading("Sending OTP, please wait...", {
       position: "top-center",
     });
@@ -91,6 +94,7 @@ export default function Body(props) {
           autoClose: 3000,
         });
       } else {
+        setUserLog(false);
         toast.update(toastId, {
           render: res.data || "Failed to send OTP",
           type: "error",
@@ -111,6 +115,7 @@ export default function Body(props) {
 
   const ussubmit = async (event) => {
     event.preventDefault();
+    setUserLog(true);
     const toastId = toast.loading("Logging in, please wait...", {
       position: "top-center",
     });
@@ -137,6 +142,7 @@ export default function Body(props) {
         });
         navigate("/userdashboard");
       } else {
+        setUserLog(false);
         toast.error(res.data, { position: "top-center" });
       }
     } catch (err) {
@@ -229,7 +235,7 @@ export default function Body(props) {
             <button
               type="submit"
               class="btn btn-primary"
-              disabled={!capVal1 || isLog}
+              disabled={!capVal1 || adminLog}
             >
               Login
             </button>
@@ -294,7 +300,7 @@ export default function Body(props) {
             <button
               type="submit"
               class="btn btn-primary"
-              disabled={!capVal2 || isLog}
+              disabled={!capVal2 || userLog}
             >
               Login
             </button>
@@ -314,7 +320,14 @@ export default function Body(props) {
                 placeholder="Enter OTP"
               />
               <button onClick={ussubmit}>Submit OTP</button>
-              <button onClick={() => setShowOtpPopup(false)}>Close</button>
+              <button
+                onClick={() => {
+                  setShowOtpPopup(false);
+                  setUserLog(false);
+                }}
+              >
+                Close
+              </button>
             </div>
           </div>
         )}

@@ -1,6 +1,6 @@
 import Combine from "./Components/Combine";
 import AccOpenForm from "./Components/AccOpenForm";
-import AdminDashboard from "./components/AdminDashboard";
+import AdminDashboard from "./Components/AdminDashboard";
 import Balance from "./Components/Balance";
 import Deposite from "./Components/Deposite";
 import Withdraw from "./Components/Withdraw";

@@ -5,13 +5,21 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { useUserContext } from "../Context/UserContext";
 
 export default function Userdashboard(props) {
   const [user, setUser] = useState({ username: "", password: "" });
   const [details, setDetails] = useState({});
   const [loading, setLoading] = useState(true);
 
+  const { userDashboardData, setUserDashboardData } = useUserContext();
+
   useEffect(() => {
+    if (userDashboardData) {
+      setDetails(userDashboardData);
+      setLoading(false);
+      return;
+    }
     const fetchData = async () => {
       const toastId = toast.loading("Fetching details, please wait...", {
         position: "top-center",
@@ -22,6 +30,7 @@ export default function Userdashboard(props) {
           withCredentials: true,
         });
         setDetails(response.data);
+        setUserDashboardData(response.data);
         toast.dismiss(toastId);
         toast.info("Details fetch successfully", {
           position: "top-center",
@@ -38,7 +47,7 @@ export default function Userdashboard(props) {
       }
     };
     fetchData();
-  }, [user, props.api]);
+  }, [user, props.api, userDashboardData, setUserDashboardData]);
 
   function ObjectDisplay({ obj }) {
     return (

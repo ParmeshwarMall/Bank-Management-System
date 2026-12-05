@@ -9,8 +9,9 @@ import "jspdf-autotable";
 const AllTransactions = (props) => {
   const [transactions, setTransactions] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   useEffect(() => {
     const fetchTransactions = async () => {
@@ -19,9 +20,11 @@ const AllTransactions = (props) => {
       });
 
       try {
-        const response = await axios.get(`${props.api}/admin/allTransactions`, {
-          withCredentials: true,
-        });
+        const response = await axios.get(
+          `${props.api}/admin/allTransactions`,
+          { withCredentials: true }
+        );
+
         setTransactions(response.data);
         toast.dismiss(toastId);
         toast.success("Transactions fetched successfully", {
@@ -37,58 +40,41 @@ const AllTransactions = (props) => {
     };
 
     fetchTransactions();
-  }, []);
+  }, [props.api]);
+
+  // Reset page when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
 
   const handleSearchTerm = (event) => {
     setSearchTerm(event.target.value);
   };
 
-  const handleStartDateChange = (event) => {
-    setStartDate(event.target.value);
-  };
-
-  const handleEndDateChange = (event) => {
-    setEndDate(event.target.value);
-  };
-
-  const filteredTransactions = transactions.filter((transaction) => {
-    const matchesUsername = transaction.username
+  // Filter transactions
+  const filteredTransactions = transactions.filter((transaction) =>
+    transaction.username
       .toLowerCase()
-      .includes(searchTerm.toLowerCase());
+      .includes(searchTerm.toLowerCase())
+  );
 
-    // Convert transaction date to Date object
-    const transactionDate = new Date(transaction.transdate);
+  // Pagination logic
+  const totalPages = Math.ceil(
+    filteredTransactions.length / itemsPerPage
+  );
 
-    // Convert transaction time to comparable DateTime if necessary
-    // Assuming `transtime` is in HH:mm:ss format, adjust parsing as needed
-    const [hours, minutes, seconds] = transaction.transtime
-      ? transaction.transtime.split(":").map(Number)
-      : [0, 0, 0];
-    transactionDate.setHours(hours, minutes, seconds);
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
 
-    // Date range matching logic
-    let matchesDateRange = true;
-
-    if (startDate) {
-      const start = new Date(startDate);
-      matchesDateRange = transactionDate >= start;
-    }
-
-    if (endDate) {
-      const end = new Date(endDate);
-      matchesDateRange = matchesDateRange && transactionDate <= end;
-    }
-
-    return matchesUsername && matchesDateRange;
-  });
+  const currentTransactions = filteredTransactions.slice(
+    indexOfFirstItem,
+    indexOfLastItem
+  );
 
   const handlePrint = () => {
     const doc = new jsPDF();
-
-    // Add title
     doc.text("Transactions History", 14, 10);
 
-    // Add table
     const tableColumn = ["Username", "Amount", "Mode", "Date", "Time"];
     const tableRows = filteredTransactions.map((transaction) => [
       transaction.username,
@@ -104,13 +90,14 @@ const AllTransactions = (props) => {
       startY: 20,
     });
 
-    // Save the PDF
     doc.save("transactions.pdf");
   };
 
   return (
     <div className="transhistory">
       <h2 className="mainhead">Transactions History</h2>
+
+      {/* Search */}
       <div style={{ margin: "20px 0px" }}>
         <input
           type="text"
@@ -126,75 +113,74 @@ const AllTransactions = (props) => {
             border: "1px solid #ccc",
           }}
         />
-
-        {/* <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            marginTop: "10px",
-            width: "90%",
-            margin: "10px auto",
-          }}
-        >
-          <h6>Search by date</h6>
-          <div style={{ display: "flex", flexWrap: "wrap" }}>
-            <input
-              type="date"
-              value={startDate}
-              onChange={handleStartDateChange}
-              style={{
-                padding: "10px",
-                width: "48%",
-                borderRadius: "5px",
-                border: "1px solid #ccc",
-              }}
-            />
-            <input
-              type="date"
-              value={endDate}
-              onChange={handleEndDateChange}
-              style={{
-                padding: "10px",
-                width: "48%",
-                borderRadius: "5px",
-                border: "1px solid #ccc",
-              }}
-            />
-          </div>
-        </div> */}
       </div>
 
-      {filteredTransactions.length === 0 ? (
+      {/* Table */}
+      {currentTransactions.length === 0 ? (
         <div style={{ textAlign: "center", marginTop: "20px" }}>
           <h2>No Transaction History Found</h2>
         </div>
       ) : (
-        <div style={{ width: "90%", margin: "2vh auto", overflowX: "auto" }}>
-          <table border="3" style={{ width: "100%", textAlign: "center" }}>
-            <thead>
-              <tr>
-                <th>Username</th>
-                <th>Amount</th>
-                <th>Mode</th>
-                <th>Date</th>
-                <th>Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredTransactions.map((transaction, index) => (
-                <tr key={index}>
-                  <td data-label="Username">{transaction.username}</td>
-                  <td data-label="Amount">{transaction.amount}</td>
-                  <td data-label="Mode">{transaction.mode}</td>
-                  <td data-label="Date">{transaction.transdate}</td>
-                  <td data-label="Time">{transaction.transtime}</td>
+        <>
+          <div style={{ width: "90%", margin: "2vh auto", overflowX: "auto" }}>
+            <table border="3" style={{ width: "100%", textAlign: "center" }}>
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Amount</th>
+                  <th>Mode</th>
+                  <th>Date</th>
+                  <th>Time</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {currentTransactions.map((transaction, index) => (
+                  <tr key={index}>
+                    <td>{transaction.username}</td>
+                    <td>{transaction.amount}</td>
+                    <td>{transaction.mode}</td>
+                    <td>{transaction.transdate}</td>
+                    <td>{transaction.transtime}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination Controls */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: "20px",
+              marginBottom: "20px",
+            }}
+          >
+            <Button
+              variant="outlined"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((prev) => prev - 1)}
+            >
+              Previous
+            </Button>
+
+            <span>
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <Button
+              variant="outlined"
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage((prev) => prev + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </>
       )}
+
+      {/* Footer Buttons */}
       <div
         style={{
           display: "flex",
@@ -213,7 +199,6 @@ const AllTransactions = (props) => {
 
         <Button
           variant="outlined"
-          class="btn btn-primary"
           onClick={handlePrint}
           style={{ height: "40px" }}
         >

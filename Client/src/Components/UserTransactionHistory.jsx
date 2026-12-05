@@ -10,6 +10,9 @@ export default function UserTransactionHistory(props) {
   const [transactions, setTransactions] = useState([]);
   const [username, setUsername] = useState("");
 
+    const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
   useEffect(() => {
     const fetchTransactions = async () => {
       const toastId = toast.loading("Fetching Transactions, please wait...", {
@@ -23,6 +26,7 @@ export default function UserTransactionHistory(props) {
         const { transactions } = response.data;
         setTransactions(transactions);
         setUsername(response.data.username);
+        setCurrentPage(1);
         toast.dismiss(toastId);
         toast.success("Transactions fetched successfully", {
           position: "top-center",
@@ -60,6 +64,15 @@ export default function UserTransactionHistory(props) {
       });
   };
 
+  const totalPages = Math.ceil(transactions.length / itemsPerPage);
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+
+  const currentTransactions = transactions.slice(
+    indexOfFirstItem,
+    indexOfLastItem
+  );
+
   const handlePrint = () => {
     const doc = new jsPDF();
 
@@ -90,53 +103,88 @@ export default function UserTransactionHistory(props) {
     <div>
       <div className="transhistory">
         <h2 className="mainhead">Transaction History</h2>
-        <div style={{ width: "90%", margin: "2vh auto", overflowX: "auto" }}>
-          <table border="3" style={{ width: "100%", textAlign: "center" }}>
-            <thead>
-              <tr>
-                <th>Amount</th>
-                <th>Mode</th>
-                <th>Date</th>
-                <th>Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {transactions.map((transaction, index) => (
-                <tr key={index}>
-                  <td data-ldata="Amount">{transaction.amount}</td>
-                  <td data-label="Mode">{transaction.mode}</td>
-                  <td data-label="Date">{transaction.transdate}</td>
-                  <td data-label="Time">{transaction.transtime}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <br />
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-around",
-            alignItems: "center",
-            width: "90%",
-            margin: "0 auto",
-          }}
-        >
-          <Button variant="outlined" id="sub-btn" type="button" onClick={send}>
-            Send to email
-          </Button>
 
-          <Button
-            variant="outlined"
-            class="btn btn-primary"
-            onClick={handlePrint}
-            style={{ height: "40px" }}
-          >
-            Print Transactions
-          </Button>
-        </div>
+        {/* ✅ NO TRANSACTION MESSAGE */}
+        {transactions.length === 0 ? (
+          <h3 style={{ textAlign: "center" }}>
+            No transaction history found
+          </h3>
+        ) : (
+          <>
+            <div style={{ width: "90%", margin: "2vh auto", overflowX: "auto" }}>
+              <table border="3" style={{ width: "100%", textAlign: "center" }}>
+                <thead>
+                  <tr>
+                    <th>Amount</th>
+                    <th>Mode</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentTransactions.map((transaction, index) => (
+                    <tr key={index}>
+                      <td>{transaction.amount}</td>
+                      <td>{transaction.mode}</td>
+                      <td>{transaction.transdate}</td>
+                      <td>{transaction.transtime}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* ✅ PAGINATION CONTROLS */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                gap: "20px",
+                margin: "20px 0",
+              }}
+            >
+              <Button
+                variant="outlined"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((p) => p - 1)}
+              >
+                Previous
+              </Button>
+
+              <span>
+                Page {currentPage} of {totalPages}
+              </span>
+
+              <Button
+                variant="outlined"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((p) => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
+
+            {/* ACTION BUTTONS */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-around",
+                width: "90%",
+                margin: "0 auto",
+              }}
+            >
+              <Button variant="contained" onClick={send}>
+                Send to email
+              </Button>
+
+              <Button variant="contained" onClick={handlePrint}>
+                Print Transactions
+              </Button>
+            </div>
+          </>
+        )}
       </div>
+
       <NavLink to="/userdashboard">
         <Button variant="outlined" id="homebtn">
           Go to main dashboard

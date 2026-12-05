@@ -1,5 +1,5 @@
 import Button from "@mui/material/Button";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
 import { NavLink } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
@@ -8,18 +8,17 @@ import jsPDF from "jspdf";
 import "jspdf-autotable";
 
 export default function TransactionHistory(props) {
-  let [user, setUser] = useState({ username: "", password: "" });
-  let name, value;
-
+  const [user, setUser] = useState({ username: "", password: "" });
   const [transactions, setTransactions] = useState([]);
   const [style, setStyle] = useState({ display: "none" });
+  const [passwordVisible, setPasswordVisible] = useState(false);
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   const handleInputs = (e) => {
-    e.preventDefault();
-    name = e.target.name;
-    value = e.target.value;
-
-    setUser({ ...user, [name]: value });
+    setUser({ ...user, [e.target.name]: e.target.value });
   };
 
   const submit = async (event) => {
@@ -27,37 +26,29 @@ export default function TransactionHistory(props) {
     const toastId = toast.loading("Fetching transaction history...", {
       position: "top-center",
     });
-    const { username, password } = user;
-    await axios
-      .post(`${props.api}/admin/transaction`, user, {
+
+    try {
+      const res = await axios.post(`${props.api}/admin/transaction`, user, {
         withCredentials: true,
-      })
-      .then((res) => {
-        if (res.data === "InvalidU") {
-          toast.dismiss(toastId);
-          toast.info("Invalid Username!", {
-            position: "top-center",
-          });
-        } else if (res.data === "InvalidP") {
-          toast.dismiss(toastId);
-          toast.info("Invalid Password!", {
-            position: "top-center",
-          });
-        } else {
-          setTransactions(res.data);
-          setStyle({ display: "block" });
-          toast.dismiss(toastId);
-          toast.success("Transaction history show below", {
-            position: "top-center",
-          });
-        }
-      })
-      .catch((err) => {
-        toast.dismiss(toastId);
-        toast.error("Something went wrong", {
+      });
+
+      if (res.data === "InvalidU") {
+        toast.info("Invalid Username!", { position: "top-center" });
+      } else if (res.data === "InvalidP") {
+        toast.info("Invalid Password!", { position: "top-center" });
+      } else {
+        setTransactions(res.data);
+        setStyle({ display: "block" });
+        setCurrentPage(1);
+        toast.success("Transaction history shown below", {
           position: "top-center",
         });
-      });
+      }
+    } catch (err) {
+      toast.error("Something went wrong", { position: "top-center" });
+    } finally {
+      toast.dismiss(toastId);
+    }
   };
 
   const send = async (e) => {
@@ -65,37 +56,40 @@ export default function TransactionHistory(props) {
     const toastId = toast.loading("Waiting for confirmation...", {
       position: "top-center",
     });
-    await axios
-      .post(`${props.api}/user/emailTransaction`, user)
-      .then((res) => {
-        toast.dismiss(toastId);
-        toast.success(res.data, {
-          position: "top-center",
-        });
-      })
-      .catch((err) => console.log(err));
+    try {
+      const res = await axios.post(`${props.api}/user/emailTransaction`, user);
+      toast.success(res.data, { position: "top-center" });
+    } catch {
+      toast.error("Failed to send email");
+    } finally {
+      toast.dismiss(toastId);
+    }
   };
-
-  const [passwordVisible, setPasswordVisible] = useState(false);
 
   const handlePasswordVisibilityToggle = () => {
     setPasswordVisible(!passwordVisible);
   };
 
+  // Pagination logic
+  const totalPages = Math.ceil(transactions.length / itemsPerPage);
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+
+  const currentTransactions = transactions.slice(
+    indexOfFirstItem,
+    indexOfLastItem
+  );
+
   const handlePrint = () => {
     const doc = new jsPDF();
-
-    // Add title
     doc.text("Transactions History", 14, 10);
 
-    // Add table
-    const tableColumn = ["Username", "Amount", "Mode", "Date", "Time"];
-    const tableRows = transactions.map((transaction) => [
-      transaction.username,
-      transaction.amount,
-      transaction.mode,
-      transaction.transdate,
-      transaction.transtime,
+    const tableColumn = ["Amount", "Mode", "Date", "Time"];
+    const tableRows = transactions.map((t) => [
+      t.amount,
+      t.mode,
+      t.transdate,
+      t.transtime,
     ]);
 
     doc.autoTable({
@@ -104,51 +98,43 @@ export default function TransactionHistory(props) {
       startY: 20,
     });
 
-    // Save the PDF
     doc.save("transactions.pdf");
   };
 
   return (
     <div>
+      {/* Login Form */}
       <div className="container8">
         <h1 className="mainhead">Welcome to Transaction History Page</h1>
+
         <form onSubmit={submit}>
           <div className="balinfo">
-            <label for="exampleFormControlInput1" class="form-label">
-              Enter Username:{" "}
-            </label>
-            &nbsp;&nbsp;&nbsp;&nbsp;
+            <label className="form-label">Enter Username:</label>
             <input
-              type="name"
+              type="text"
               name="username"
-              class="form-control form2"
-              id="exampleFormControlInput1"
+              className="form-control form2"
               value={user.username}
               onChange={handleInputs}
-              autoComplete="off"
               required
             />
           </div>
+
           <div className="balinfo">
-            <label for="exampleFormControlInput1" class="form-label">
-              Enter Password:{" "}
-            </label>
-            &nbsp;&nbsp;&nbsp;&nbsp;
+            <label className="form-label">Enter Password:</label>
             <div className="pass">
               <input
                 type={passwordVisible ? "text" : "password"}
                 name="password"
-                class="form-control form2"
-                id="exampleFormControlInput1"
+                className="form-control form2"
                 value={user.password}
                 onChange={handleInputs}
-                autoComplete="off"
                 required
               />
               <button
                 type="button"
                 onClick={handlePasswordVisibilityToggle}
-                className="eye-icon3 cursor-pointer"
+                className="eye-icon3"
               >
                 {passwordVisible ? <Eye /> : <EyeOff />}
               </button>
@@ -168,55 +154,97 @@ export default function TransactionHistory(props) {
         </NavLink>
       </div>
 
+      {/* Transaction History */}
       <div className="transhistory" style={style}>
         <h2 className="mainhead">Transaction History</h2>
-        <div style={{ width: "90%", margin: "2vh auto", overflowX: "auto" }}>
-          <table border="3" style={{ width: "100%", textAlign: "center" }}>
-            <thead>
-              <tr>
-                <th>Amount</th>
-                <th>Mode</th>
-                <th>Date</th>
-                <th>Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {transactions.map((transaction, index) => (
-                <tr key={index}>
-                  <td data-ldata="Amount">{transaction.amount}</td>
-                  <td data-label="Mode">{transaction.mode}</td>
-                  <td data-label="Date">{transaction.transdate}</td>
-                  <td data-label="Time">{transaction.transtime}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <br />
 
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-around",
-            alignItems: "center",
-            width: "90%",
-            margin: "0 auto",
-          }}
-        >
-          <Button variant="outlined" id="sub-btn" type="button" onClick={send}>
-            Send to email
-          </Button>
+        {transactions.length === 0 ? (
+          <h3 style={{ textAlign: "center" }}>No transaction history found</h3>
+        ) : (
+          <>
+            <div
+              style={{ width: "90%", margin: "2vh auto", overflowX: "auto" }}
+            >
+              <table border="3" style={{ width: "100%", textAlign: "center" }}>
+                <thead>
+                  <tr>
+                    <th>Amount</th>
+                    <th>Mode</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentTransactions.map((transaction, index) => (
+                    <tr key={index}>
+                      <td>{transaction.amount}</td>
+                      <td>{transaction.mode}</td>
+                      <td>{transaction.transdate}</td>
+                      <td>{transaction.transtime}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-          <Button
-            variant="outlined"
-            class="btn btn-primary"
-            onClick={handlePrint}
-            style={{ height: "40px" }}
-          >
-            Print Transactions
-          </Button>
-        </div>
+            {/* Pagination */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                gap: "20px",
+                marginBottom: "20px",
+              }}
+            >
+              <Button
+                variant="outlined"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((p) => p - 1)}
+              >
+                Previous
+              </Button>
+
+              <span>
+                Page {currentPage} of {totalPages}
+              </span>
+
+              <Button
+                variant="outlined"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((p) => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-around",
+                width: "90%",
+                margin: "0 auto",
+              }}
+            >
+              <Button
+                variant="contained"
+                className="btn btn-primary"
+                onClick={send}
+                style={{ height: "40px" }}
+              >
+                Send to email
+              </Button>
+
+              <Button
+                variant="contained"
+                className="btn btn-primary"
+                onClick={handlePrint}
+                style={{ height: "40px" }}
+              >
+                Print Transactions
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

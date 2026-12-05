@@ -5,45 +5,53 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { useAdminContext } from "../Context/AdminContext";
 
 export default function AdminDashboard(props) {
   const [users, setUsers] = useState({ currUsers: 0, totalTransaction: 0 });
   const [displayedUsers, setDisplayedUsers] = useState(0);
   const [displayedTransactions, setDisplayedTransactions] = useState(0);
   const [loading, setLoading] = useState(true);
+  const { adminStats, setAdminStats } = useAdminContext();
 
   useEffect(() => {
+    if (adminStats) {
+      setUsers(adminStats);
+      setLoading(false);
+      return;
+    }
+
     const fetchUsers = async () => {
       setLoading(true);
       const toastId = toast.loading("Fetching details, please wait...", {
         position: "top-center",
       });
+
       try {
         const response = await axios.get(`${props.api}/admin/allUsers`, {
           withCredentials: true,
         });
+
         const { totalUsers, totalTransactions } = response.data;
-        setUsers({
+
+        const data = {
           currUsers: totalUsers,
           totalTransaction: totalTransactions,
-        });
+        };
+
+        setUsers(data);
+        setAdminStats(data);
         setLoading(false);
         toast.dismiss(toastId);
-        toast.info("Details fetch successfully", {
-          position: "top-center",
-          autoClose: 2000,
-        });
       } catch (error) {
         toast.dismiss(toastId);
-        toast.error("Failed to fetch details. Please try again!", {
-          position: "top-center",
-          autoClose: 2000,
-        });
+        toast.error("Failed to fetch details");
         setLoading(false);
       }
     };
+
     fetchUsers();
-  }, [props.api]);
+  }, [props.api, adminStats, setAdminStats]);
 
   useEffect(() => {
     if (users.currUsers > 0) {
