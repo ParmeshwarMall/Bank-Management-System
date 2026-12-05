@@ -66,6 +66,7 @@ export default function AccOpenForm(props) {
 
     try {
       const res = await axios.post(`${props.api}/admin/form`, formData, {
+        withCredentials: true,
         headers: {
           "Content-Type": "multipart/form-data",
         },
@@ -111,7 +112,6 @@ export default function AccOpenForm(props) {
     setPasswordVisible(!passwordVisible);
   };
 
-  const [OTP, setOTP] = useState("");
   const [isotpsend, setIsotpsend] = useState(false);
   const [isVerify, setIsVerify] = useState(false);
 
@@ -126,10 +126,11 @@ export default function AccOpenForm(props) {
         position: "top-center",
       });
 
-      const response = await axios.post(`${props.api}/admin/verifyeEmail`, {
-        email,
-      });
-      setOTP(response.data.otp);
+      const response = await axios.post(
+        `${props.api}/admin/verifyEmail`,
+        { email },
+        { withCredentials: true }
+      );
       setIsotpsend(true);
       if (response.status === 200) {
         toast.update(toastId, {
@@ -151,11 +152,20 @@ export default function AccOpenForm(props) {
     }
   };
 
-  const verifyOTP = () => {
-    if (user.otp == OTP) {
-      toast.success("Email Verification Success", { position: "top-center" });
-      setIsVerify(true);
-    } else {
+  const verifyOTP = async () => {
+    try {
+      const res = await axios.post(`${props.api}/user/checkOtp`, {
+        purpose: "register",
+        key: user.email,
+        otp: user.otp,
+      });
+      if (res.data.valid) {
+        toast.success("Email Verification Success", { position: "top-center" });
+        setIsVerify(true);
+      } else {
+        toast.error("Invalid OTP", { position: "top-center" });
+      }
+    } catch {
       toast.error("Invalid OTP", { position: "top-center" });
     }
   };

@@ -1,18 +1,28 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
-import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import { v2 as cloudinary } from "cloudinary";
+import { noSqlGuard } from "./middlewares/noSqlGuard.js";
 const app = express();
-const port = 8000;
+const port = process.env.PORT || 8000;
 
-dotenv.config();
+// Set TRUST_PROXY=1 when deployed behind a proxy (Render, Heroku, ...) so rate
+// limiting sees the real client IP.
+if (process.env.TRUST_PROXY) {
+  app.set("trust proxy", Number(process.env.TRUST_PROXY));
+}
+
+// Allowed browser origin(s), comma separated. Example for production:
+// CLIENT_ORIGIN=https://bharat-bank.netlify.app
+const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((o) => o.trim());
 
 app.use(
   cors({
-    origin: "http://localhost:5173",
-    // origin: "https://bharat-bank.netlify.app",
+    origin: allowedOrigins,
     credentials: true,
   })
 );
@@ -29,6 +39,7 @@ import adminRoutes from "./routes/admin.js";
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(noSqlGuard);
 
 const mongoUrl = process.env.MONGO_URL;
 

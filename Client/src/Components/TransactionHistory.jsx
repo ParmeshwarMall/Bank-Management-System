@@ -57,7 +57,11 @@ export default function TransactionHistory(props) {
       position: "top-center",
     });
     try {
-      const res = await axios.post(`${props.api}/user/emailTransaction`, user);
+      const res = await axios.post(
+        `${props.api}/admin/emailTransaction`,
+        user,
+        { withCredentials: true }
+      );
       toast.success(res.data, { position: "top-center" });
     } catch {
       toast.error("Failed to send email");

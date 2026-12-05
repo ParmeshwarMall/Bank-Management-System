@@ -7,7 +7,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 
 export default function ForgotPassword(props) {
   let [user, setUser] = useState({ username: "", password: "", otp: "" });
-  let [resOTP, setResOTP] = useState("");
+  let [otpSent, setOtpSent] = useState(false);
   let [isVerify, setIsVerify] = useState(false);
   let name, value;
 
@@ -41,7 +41,7 @@ export default function ForgotPassword(props) {
         });
       });
 
-    setUser({ username: "", password: "" });
+    setUser({ username: "", password: "", otp: "" });
   };
 
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -65,8 +65,8 @@ export default function ForgotPassword(props) {
       const response = await axios.post(`${props.api}/user/verifyUser`, {
         username,
       });
-      setResOTP(response.data.otp);
       if (response.status === 200) {
+        setOtpSent(true);
         toast.update(toastId, {
           render: "OTP sent successfully!",
           type: "success",
@@ -86,12 +86,21 @@ export default function ForgotPassword(props) {
     }
   };
 
-  const verifyOTP = () => {
-    if (user.otp == resOTP) {
-      toast.success("Email Verification Success", { position: "top-center" });
-      setIsVerify(true);
-      setResOTP("");
-    } else {
+  const verifyOTP = async () => {
+    try {
+      const res = await axios.post(`${props.api}/user/checkOtp`, {
+        purpose: "reset",
+        key: user.username,
+        otp: user.otp,
+      });
+      if (res.data.valid) {
+        toast.success("Email Verification Success", { position: "top-center" });
+        setIsVerify(true);
+        setOtpSent(false);
+      } else {
+        toast.error("Invalid OTP", { position: "top-center" });
+      }
+    } catch {
       toast.error("Invalid OTP", { position: "top-center" });
     }
   };
@@ -113,7 +122,7 @@ export default function ForgotPassword(props) {
             value={user.username}
             onChange={handleInputs}
             autoComplete="off"
-            disabled={resOTP}
+            disabled={otpSent}
             required
           />
         </div>
@@ -121,7 +130,7 @@ export default function ForgotPassword(props) {
           Continue
           <ArrowForwardIcon color="error" sx={{ ml: 1 }} />
         </Button>
-        {resOTP && (
+        {otpSent && (
           <div className="otp-verify">
             <input
               type="text"

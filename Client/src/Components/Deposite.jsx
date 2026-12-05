@@ -44,7 +44,11 @@ export default function Deposite(props) {
       })
       .catch((err) => {
         toast.dismiss(toastId);
-        toast.info("Something went wrong", {
+        const msg =
+          typeof err.response?.data === "string" && err.response.status === 400
+            ? err.response.data
+            : "Something went wrong";
+        toast.info(msg, {
           position: "top-center",
           autoClose: 2000,
         });

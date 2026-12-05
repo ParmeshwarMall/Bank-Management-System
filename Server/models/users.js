@@ -8,7 +8,7 @@ const userSchema = mongoose.Schema({
   contact: Number,
   aadhaar: Number,
   pan: String,
-  username: String,
+  username: { type: String, unique: true },
   password: String,
   image: String,
   signature: String,

@@ -1,24 +1,52 @@
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import User from "../models/users.js";
 import Transaction from "../models/transactions.js";
 import bcrypt from "bcryptjs";
-import nodemailer from "nodemailer";
 import { v2 as cloudinary } from "cloudinary";
 import streamifier from "streamifier";
-import otp_email_template from "./otpSendTemplate.js";
+import { sendMail } from "../utils/mail.js";
+import { verifyOtp } from "../utils/otp.js";
+import { cookieOptions } from "../utils/cookies.js";
+import {
+  parseAmount,
+  logTransaction,
+  creditUser,
+  debitUser,
+  transferFunds,
+} from "../utils/money.js";
+import { emailHistory } from "../utils/history.js";
+
+const isText = (v) => typeof v === "string" && v.length > 0;
+
+// Compares two strings without leaking timing information.
+const safeEqual = (a, b) => {
+  const ha = crypto.createHash("sha256").update(String(a)).digest();
+  const hb = crypto.createHash("sha256").update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
+};
 
 export const login = async (req, res) => {
   const { id, password } = req.body;
-  if (id === "admin" && password === "1234") {
+  const adminId = process.env.ADMIN_ID;
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  if (!adminId || !adminPassword) {
+    console.error("ADMIN_ID / ADMIN_PASSWORD are not set in the environment");
+    return res.status(500).json({ message: "Admin login is not configured" });
+  }
+
+  if (
+    isText(id) &&
+    isText(password) &&
+    safeEqual(id, adminId) &&
+    safeEqual(password, adminPassword)
+  ) {
     const token = jwt.sign({ id: "admin" }, process.env.SECRET_KEY, {
       expiresIn: "1h",
     });
 
-    res.cookie("adminToken", token, {
-      httpOnly: true,
-      secure: true, // true if using HTTPS
-      sameSite: "None", // Required for cross-origin cookies
-    });
+    res.cookie("adminToken", token, cookieOptions);
 
     return res.json({ message: "Login successful" });
   } else {
@@ -39,7 +67,10 @@ const uploadToCloudinary = (fileBuffer, folderName) => {
   });
 };
 
-export const form = async (req, res) => {
+// Shared by the admin "open account" form and the public registration form.
+// Both need a server-verified email OTP. Only the admin may set an opening
+// balance; public registrations always start with 0.
+const createAccount = (isAdmin) => async (req, res) => {
   try {
     const {
       name,
@@ -54,7 +85,14 @@ export const form = async (req, res) => {
       acctype,
       amount,
       add,
+      otp,
     } = req.body;
+
+    if (!isText(username) || !isText(password) || !isText(email)) {
+      return res
+        .status(400)
+        .json({ message: "Username, password and email are required" });
+    }
 
     if (!req.files || !req.files.image || !req.files.signature) {
       return res
@@ -62,9 +100,23 @@ export const form = async (req, res) => {
         .json({ message: "Image and Signature are required" });
     }
 
+    let openingBalance = 0;
+    if (isAdmin && amount !== undefined && amount !== "") {
+      openingBalance = Number(amount);
+      if (!Number.isFinite(openingBalance) || openingBalance < 0) {
+        return res.status(400).json({ message: "Invalid opening amount" });
+      }
+    }
+
     const userExist = await User.findOne({ username });
     if (userExist) {
       return res.status(400).json({ message: "Username already exists" });
+    }
+
+    if (!(await verifyOtp("register", email.toLowerCase(), otp))) {
+      return res
+        .status(400)
+        .json({ message: "Email verification failed or OTP expired" });
     }
 
     const hashPass = await bcrypt.hash(password, 12);
@@ -93,49 +145,31 @@ export const form = async (req, res) => {
       image: imageUrl,
       signature: signatureUrl,
       acctype,
-      amount,
+      amount: openingBalance,
       add,
     });
 
     await newUser.save();
 
-    // Save Transaction Data
-    const now = new Date();
-    const formattedDate = now.toISOString().split("T")[0]; // YYYY-MM-DD
-    const formattedTime = now.toTimeString().split(" ")[0]; // HH:MM:SS
+    if (openingBalance > 0) {
+      await logTransaction(username, openingBalance, "Credit");
+    }
 
-    const newTrans = new Transaction({
-      username,
-      amount,
-      mode: "Credit",
-      transdate: formattedDate,
-      transtime: formattedTime,
-    });
-
-    await newTrans.save();
-
-    // Send Welcome Email
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      secure: true,
-      port: 465,
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
-
-    await transporter.sendMail({
-      from: `"Bharat Bank" <${process.env.EMAIL_USER}>`,
-      to: email,
-      subject: "Welcome to Bharat Bank!",
-      html: `<h3>Dear ${name},</h3>
+    // Send Welcome Email (a mail failure must not undo a created account)
+    try {
+      await sendMail({
+        to: email,
+        subject: "Welcome to Bharat Bank!",
+        html: `<h3>Dear ${name},</h3>
                <p>Thank you for choosing <strong>Bharat Bank</strong>. Your account has been successfully opened.</p>
                <p>For any queries, contact our support team.</p>
                <br/>
                <p>Best Regards,</p>
                <p>Bharat Bank Team</p>`,
-    });
+      });
+    } catch (mailErr) {
+      console.error("Welcome email failed:", mailErr);
+    }
 
     res.status(201).json({
       message: "Account Open successfully",
@@ -146,37 +180,14 @@ export const form = async (req, res) => {
   }
 };
 
-export const verifyEmail = async (req, res) => {
-  try {
-    const { email } = req.body;
-    const otp = Math.floor(100000 + Math.random() * 900000);
-
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      secure: true,
-      port: 465,
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
-
-    await transporter.sendMail({
-      from: `"Bharat Bank" <${process.env.EMAIL_USER}>`,
-      to: email,
-      subject: "Verification",
-      html: otp_email_template.replace("{OTP_CODE}", otp),
-    });
-
-    res.status(200).json({ message: "OTP sent successfully", otp }); // Only return OTP for testing; remove in production.
-  } catch (error) {
-    console.error("Error sending OTP email:", error);
-    res.status(500).json({ message: "Internal Server Error" });
-  }
-};
+export const form = createAccount(true);
+export const register = createAccount(false);
 
 export const balance = async (req, res) => {
   const { username, password } = req.body;
+  if (!isText(username) || !isText(password)) {
+    return res.send("Invalid Username");
+  }
   try {
     const user = await User.findOne({ username: username });
     if (user) {
@@ -191,64 +202,48 @@ export const balance = async (req, res) => {
       res.send("Invalid Username");
     }
   } catch (err) {
-    res.status(500).send(err.message);
+    console.error(err);
+    res.status(500).send("An error occurred. Please try again later.");
   }
 };
 
 export const deposite = async (req, res) => {
   const { amount, username } = req.body;
+  if (!isText(username)) return res.send("InvalidU");
+  const value = parseAmount(amount);
+  if (value === null) return res.status(400).send("Invalid amount");
   try {
-    const user = await User.findOne({ username: username });
+    const user = await creditUser(username, value);
     if (user) {
-      const newAmount = user.amount + Number(amount);
-      user.amount = newAmount;
-      const now = new Date();
-      const formattedDate = now.toISOString().split("T")[0]; // YYYY-MM-DD
-      const formattedTime = now.toTimeString().split(" ")[0]; // HH:MM:SS
-
-      const newTrans = new Transaction({
-        username,
-        amount,
-        mode: "Credit",
-        transdate: formattedDate,
-        transtime: formattedTime,
-      });
-      await user.save();
-      await newTrans.save();
+      await logTransaction(username, value, "Credit");
       res.send(user.amount.toString());
     } else {
       res.send("InvalidU");
     }
   } catch (err) {
-    res.status(500).send(err.message);
+    console.error(err);
+    res.status(500).send("An error occurred. Please try again later.");
   }
 };
 
 export const withdraw = async (req, res) => {
   const { amount, username, password } = req.body;
+  if (!isText(username) || !isText(password)) {
+    return res.send("Invalid Username");
+  }
+  const value = parseAmount(amount);
+  if (value === null) return res.send("Invalid amount");
   try {
     const user = await User.findOne({ username: username });
     if (user) {
       const isPassCrt = await bcrypt.compare(password, user.password);
       if (isPassCrt) {
-        if (user.amount >= amount) {
-          user.amount -= Number(amount);
-          const now = new Date();
-          const formattedDate = now.toISOString().split("T")[0]; // YYYY-MM-DD
-          const formattedTime = now.toTimeString().split(" ")[0]; // HH:MM:SS
-
-          const newTrans = new Transaction({
-            username,
-            amount,
-            mode: "Debit",
-            transdate: formattedDate,
-            transtime: formattedTime,
-          });
-          await user.save();
-          await newTrans.save();
+        const updated = await debitUser(username, value);
+        if (updated) {
+          await logTransaction(username, value, "Debit");
           res.send(
             "Withdraw Successfully. Your current amount is: " +
-              user.amount.toString()
+              updated.amount.toString()
           );
         } else {
           res.send("Your balance is less than withdraw amount");
@@ -260,60 +255,35 @@ export const withdraw = async (req, res) => {
       res.send("Invalid Username");
     }
   } catch (err) {
-    res.status(500).send(err.message);
+    console.error(err);
+    res.status(500).send("An error occurred. Please try again later.");
   }
 };
 
 export const transfer = async (req, res) => {
   const { senusername, password, recusername, amount } = req.body;
+  if (!isText(senusername) || !isText(password) || !isText(recusername)) {
+    return res.send("Invalid Username");
+  }
   try {
     const sen = await User.findOne({ username: senusername });
-    const rec = await User.findOne({ username: recusername });
-    if (sen && rec) {
-      const isPassCrt = await bcrypt.compare(password, sen.password);
-      if (isPassCrt) {
-        if (sen.amount >= amount) {
-          sen.amount -= Number(amount);
-          rec.amount += Number(amount);
-          const now = new Date();
-          const formattedDate = now.toISOString().split("T")[0]; // YYYY-MM-DD
-          const formattedTime = now.toTimeString().split(" ")[0]; // HH:MM:SS
+    if (!sen) return res.send("Invalid Username");
 
-          const senNewTrans = new Transaction({
-            username: senusername,
-            amount,
-            mode: "Debit",
-            transdate: formattedDate,
-            transtime: formattedTime,
-          });
-          const recNewTrans = new Transaction({
-            username: recusername,
-            amount,
-            mode: "Credit",
-            transdate: formattedDate,
-            transtime: formattedTime,
-          });
-          await sen.save();
-          await rec.save();
-          await senNewTrans.save();
-          await recNewTrans.save();
-          res.send("Money transfer successfully");
-        } else {
-          res.send("Your current balance is low to complete this transaction");
-        }
-      } else {
-        res.send("Invalid Password");
-      }
-    } else {
-      res.send("Invalid Username");
-    }
+    const isPassCrt = await bcrypt.compare(password, sen.password);
+    if (!isPassCrt) return res.send("Invalid Password");
+
+    res.send(await transferFunds(senusername, recusername, amount));
   } catch (err) {
-    res.status(500).send(err.message);
+    console.error(err);
+    res.status(500).send("An error occurred. Please try again later.");
   }
 };
 
 export const deleteAccount = async (req, res) => {
   const { username, password } = req.body;
+  if (!isText(username) || !isText(password)) {
+    return res.send("Invalid Username");
+  }
   try {
     const user = await User.findOne({ username: username });
     if (user) {
@@ -329,32 +299,47 @@ export const deleteAccount = async (req, res) => {
       res.send("Invalid Username");
     }
   } catch (err) {
-    res.status(500).send(err.message);
+    console.error(err);
+    res.status(500).send("An error occurred. Please try again later.");
   }
 };
 
 export const transaction = async (req, res) => {
-  const { username, password } = req.body;
+  const { username } = req.body;
+  if (!isText(username)) return res.send("InvalidU");
   try {
     const transaction = await Transaction.find({ username: username });
-    if (transaction) {
-      res.send(transaction);
-    } else {
-      res.send("InvalidU");
-    }
+    res.send(transaction);
   } catch (err) {
-    res.status(500).send(err.message);
+    console.error(err);
+    res.status(500).send("An error occurred. Please try again later.");
+  }
+};
+
+// Admin emails a customer's history to the address on that customer's account.
+export const emailTransaction = async (req, res) => {
+  const { username } = req.body;
+  if (!isText(username)) return res.status(404).send("Invalid Username");
+  try {
+    const sent = await emailHistory(username);
+    if (!sent) return res.status(404).send("Invalid Username");
+    res.send("Email send successfully");
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Failed to send email");
   }
 };
 
 export const userDetail = async (req, res) => {
   const { username, password } = req.body;
+  if (!isText(username) || !isText(password)) return res.send("InvalidU");
   try {
     const user = await User.findOne({ username: username });
     if (user) {
       const isPassCrt = await bcrypt.compare(password, user.password);
       if (isPassCrt) {
-        res.send(user);
+        const { password: _hash, ...safeUser } = user.toObject();
+        res.send(safeUser);
       } else {
         res.send("InvalidP");
       }
@@ -362,21 +347,23 @@ export const userDetail = async (req, res) => {
       res.send("InvalidU");
     }
   } catch (err) {
-    res.status(500).send(err.message);
+    console.error(err);
+    res.status(500).send("An error occurred. Please try again later.");
   }
 };
 
 export const allUsers = async (req, res) => {
   try {
-    const users = await User.find();
-    const transactions = await Transaction.find();
+    const users = await User.find().select("-password");
+    const totalTransactions = await Transaction.countDocuments();
     res.json({
       users,
       totalUsers: users.length,
-      totalTransactions: transactions.length,
+      totalTransactions,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error(error);
+    res.status(500).json({ message: "An error occurred" });
   }
 };
 
@@ -385,16 +372,13 @@ export const allTransactions = async (req, res) => {
     const transactions = await Transaction.find();
     res.json(transactions);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error(error);
+    res.status(500).json({ message: "An error occurred" });
   }
 };
 
 export const logout = async (req, res) => {
-  res.clearCookie("adminToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "None",
-  });
+  res.clearCookie("adminToken", cookieOptions);
 
   return res.json({ message: "Logout successful" });
 };

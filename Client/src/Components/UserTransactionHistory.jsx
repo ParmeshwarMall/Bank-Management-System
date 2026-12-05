@@ -49,7 +49,11 @@ export default function UserTransactionHistory(props) {
       position: "top-center",
     });
     await axios
-      .post(`${props.api}/user/emailTransaction`, { username })
+      .post(
+        `${props.api}/user/emailTransaction`,
+        {},
+        { withCredentials: true }
+      )
       .then((res) => {
         toast.dismiss(toastId);
         toast.success(res.data, {

@@ -23,7 +23,6 @@ export default function Body(props) {
 
   const [adminLog, setAdminLog] = useState(false);
   const [userLog, setUserLog] = useState(false);
-  const [resotp, setResotp] = useState();
   const [showOtpPopup, setShowOtpPopup] = useState(false);
   const [otp, setOtp] = useState();
 
@@ -85,7 +84,6 @@ export default function Body(props) {
       const res = await axios.post(`${props.api}/user/loginOTP`, user);
 
       if (res.data.message === "OTP sent successfully") {
-        setResotp(res.data.otp);
         setShowOtpPopup(true);
         toast.update(toastId, {
           render: "OTP sent successfully on your registered email id",
@@ -121,18 +119,12 @@ export default function Body(props) {
     });
 
     try {
-      if (otp != resotp) {
-        toast.update(toastId, {
-          render: "Invalid OTP",
-          type: "error",
-          isLoading: false,
-          autoClose: 2000,
-        });
-        return;
-      }
-      const res = await axios.post(`${props.api}/user/login`, user, {
-        withCredentials: true,
-      });
+      // the OTP is verified on the server together with the password
+      const res = await axios.post(
+        `${props.api}/user/login`,
+        { ...user, otp },
+        { withCredentials: true }
+      );
 
       toast.dismiss(toastId);
       if (res.data === "exist") {
