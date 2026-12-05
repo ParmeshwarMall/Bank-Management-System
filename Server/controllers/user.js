@@ -6,6 +6,7 @@ import { issueOtp, verifyOtp } from "../utils/otp.js";
 import { cookieOptions } from "../utils/cookies.js";
 import { transferFunds } from "../utils/money.js";
 import { emailHistory } from "../utils/history.js";
+import { updateProfile } from "../utils/profile.js";
 
 const isText = (v) => typeof v === "string" && v.length > 0;
 
@@ -124,31 +125,12 @@ export const detail = async (req, res) => {
 
 // The account being edited always comes from the login token, never the body.
 export const updateDetails = async (req, res) => {
-  const { nusername, email, contact, add } = req.body;
-  const current = req.user.username;
   try {
-    const user = await User.findOne({ username: current });
-    if (!user) return res.send("Invalid");
-
-    const rename = isText(nusername) && nusername !== current;
-    if (rename && (await User.exists({ username: nusername }))) {
-      return res.send("Username already exists");
-    }
-
-    if (rename) user.username = nusername;
-    if (isText(email)) user.email = email;
-    if (contact) user.contact = contact;
-    if (isText(add)) user.add = add;
-    await user.save();
-
-    if (rename) {
-      await Transaction.updateMany(
-        { username: current },
-        { username: nusername }
-      );
-      // the token holds the old username, so issue a new one
-      setUserCookie(res, nusername);
-    }
+    const result = await updateProfile(req.user.username, req.body);
+    if (result.status === "invalid") return res.send("Invalid");
+    if (result.status === "exists") return res.send("Username already exists");
+    // the token holds the old username, so issue a new one
+    if (result.renamed) setUserCookie(res, result.username);
     res.send("Update details successfully");
   } catch (err) {
     console.error(err);

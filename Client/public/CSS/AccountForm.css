@@ -1,0 +1,537 @@
+/* =========================================================
+   Account opening form (public sign-up and admin "open account").
+   Scoped under .af. Tokens come from Navbar.css.
+   ========================================================= */
+
+.af {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.af *,
+.af *::before,
+.af *::after {
+  box-sizing: border-box;
+}
+
+.af h1,
+.af h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.af :focus-visible {
+  outline: 3px solid rgba(47, 111, 237, 0.5);
+  outline-offset: 2px;
+}
+
+/* ---------- Top bar ---------- */
+.af-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 64px;
+}
+
+.af-banner {
+  color: #fff;
+}
+
+.af-brand {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-decoration: none;
+}
+
+.af-brand span {
+  color: var(--saffron);
+}
+
+.af-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #dbe5fa;
+  text-decoration: none;
+}
+
+.af-back:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* The navy band holds the top bar and the page title. */
+.af-banner {
+  background: linear-gradient(160deg, var(--navy-800) 0%, var(--navy-950) 100%);
+  padding-bottom: 72px;
+}
+
+.af-banner-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 24px 0;
+}
+
+.af-banner h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 3.4vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.af-banner p {
+  max-width: 560px;
+  margin: 10px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: #c9d6f0;
+}
+
+/* ---------- Layout ---------- */
+.af-layout {
+  max-width: 1200px;
+  margin: -40px auto 0;
+  padding: 0 24px 72px;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.af-steps {
+  position: sticky;
+  top: 24px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.af-steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.af-steps a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.af-steps a:hover {
+  background: #eef2fa;
+  color: var(--navy-900);
+}
+
+.af-step-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid #c3cde0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.af-steps .is-done .af-step-mark {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.af-steps .is-done a {
+  color: var(--navy-900);
+}
+
+.af-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* ---------- Form sections ---------- */
+.af-form {
+  display: grid;
+  gap: 20px;
+}
+
+.af-section {
+  min-width: 0;
+  margin: 0;
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  scroll-margin-top: 24px;
+}
+
+.af-section h2 {
+  margin: 0 0 20px;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.af-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+}
+
+.af-full {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Fields ---------- */
+.af-field label,
+.af-label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.af-optional {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.af-req {
+  color: #c4352b;
+  font-weight: 700;
+}
+
+.af-banner .af-required-note {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #aebbd6;
+}
+
+.af-banner .af-req {
+  color: #ff9b90;
+}
+
+.af-hint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.af-field input[type="text"],
+.af-field input[type="tel"],
+.af-field input[type="email"],
+.af-field input[type="date"],
+.af-field input[type="number"],
+.af-field input[type="password"],
+.af-field select {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background-color: #fbfcfe;
+  font-family: var(--font);
+  font-size: 15px;
+  color: var(--ink);
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.af-field select {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23526078' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+}
+
+.af-field input:hover:not(:disabled),
+.af-field select:hover {
+  border-color: #c8d3e8;
+}
+
+.af-field input:focus,
+.af-field select:focus {
+  outline: none;
+  background-color: #fff;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 4px rgba(47, 111, 237, 0.15);
+}
+
+.af-field input:disabled {
+  background-color: #eef2fa;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.af-field input:user-invalid,
+.af-field select:user-invalid {
+  border-color: #c4352b;
+}
+
+.af-file {
+  width: 100%;
+  padding: 10px;
+  border: 1.5px dashed #b7c3da;
+  border-radius: 12px;
+  background: #fbfcfe;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.af-file::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #e6edfb;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy-800);
+  cursor: pointer;
+}
+
+.af-radios {
+  display: flex;
+  gap: 24px;
+}
+
+.af-field .af-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  font-size: 15px;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+
+.af-radio input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--navy-800);
+}
+
+.af-inline {
+  display: flex;
+  gap: 10px;
+}
+
+.af-inline input {
+  flex: 1;
+  min-width: 0;
+}
+
+.af-inline-narrow {
+  max-width: 340px;
+}
+
+.af-pass {
+  position: relative;
+}
+
+.af-pass input {
+  padding-right: 48px !important;
+}
+
+.af-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.af-eye:hover {
+  background: #eef2fa;
+  color: var(--ink);
+}
+
+.af-eye svg {
+  width: 20px;
+  height: 20px;
+}
+
+.af-verified {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #e8f5e6;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0e5f06;
+}
+
+/* ---------- Buttons ---------- */
+.af-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.af-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.af-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.af-btn-primary {
+  background: var(--navy-900);
+  color: #fff;
+}
+
+.af-btn-primary:hover:not(:disabled) {
+  background: var(--navy-700);
+}
+
+.af-btn-outline {
+  background: #fff;
+  border-color: var(--navy-900);
+  color: var(--navy-900);
+}
+
+.af-btn-outline:hover {
+  background: #eef2fa;
+}
+
+.af-btn-plain {
+  background: transparent;
+  color: var(--blue-500);
+}
+
+.af-btn-lg {
+  min-height: 52px;
+  padding: 0 36px;
+  font-size: 16px;
+}
+
+.af-submit {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 4px 0 0;
+}
+
+.af-submit .af-hint {
+  margin: 0;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .af-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 0 16px 56px;
+  }
+
+  .af-steps {
+    display: none;
+  }
+
+  .af-banner-inner {
+    padding: 20px 16px 0;
+  }
+
+  .af-banner {
+    padding-bottom: 64px;
+  }
+
+  .af-top {
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .af-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .af-section {
+    padding: 20px 16px;
+  }
+
+  .af-inline {
+    flex-wrap: wrap;
+  }
+
+  .af-inline input {
+    flex-basis: 100%;
+  }
+
+  .af-submit .af-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af * {
+    transition: none !important;
+  }
+}
+
+/* Inside the admin layout there is no banner, so the note sits on the page. */
+.af-embedded .af-plain-note {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.af-embedded .af-req {
+  color: #c4352b;
+}

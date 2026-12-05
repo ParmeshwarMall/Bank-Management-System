@@ -1,199 +1,171 @@
-import Button from "@mui/material/Button";
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
-import { NavLink } from "react-router-dom";
-import { toast } from "react-toastify";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
+import UserLayout from "./UserLayout";
+import { Notice, Pager, rupees } from "./AdminKit";
+
+const PER_PAGE = 10;
 
 export default function UserTransactionHistory(props) {
   const [transactions, setTransactions] = useState([]);
   const [username, setUsername] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [page, setPage] = useState(1);
+  const [emailing, setEmailing] = useState(false);
+  const [message, setMessage] = useState(null); // { kind, text }
 
-    const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      const response = await axios.get(`${props.api}/user/transaction`, {
+        withCredentials: true,
+      });
+      // newest first (dates are stored as YYYY-MM-DD and HH:MM:SS)
+      setTransactions(
+        [...response.data.transactions].sort((a, b) =>
+          `${b.transdate} ${b.transtime}`.localeCompare(
+            `${a.transdate} ${a.transtime}`
+          )
+        )
+      );
+      setUsername(response.data.username);
+      setPage(1);
+    } catch (err) {
+      console.error("Error fetching transactions:", err);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [props.api]);
 
   useEffect(() => {
-    const fetchTransactions = async () => {
-      const toastId = toast.loading("Fetching Transactions, please wait...", {
-        position: "top-center",
-      });
+    load();
+  }, [load]);
 
-      try {
-        const response = await axios.get(`${props.api}/user/transaction`, {
-          withCredentials: true,
-        });
-        const { transactions } = response.data;
-        setTransactions(transactions);
-        setUsername(response.data.username);
-        setCurrentPage(1);
-        toast.dismiss(toastId);
-        toast.success("Transactions fetched successfully", {
-          position: "top-center",
-        });
-      } catch (error) {
-        toast.dismiss(toastId);
-        toast.error("Failed to fetch transactions", {
-          position: "top-center",
-        });
-        console.error("Error fetching transactions:", error);
-      }
-    };
-
-    fetchTransactions();
-  }, []);
-
-  const send = async (e) => {
-    e.preventDefault();
-    const toastId = toast.loading("Waiting for confirmation...", {
-      position: "top-center",
-    });
-    await axios
-      .post(
+  const sendEmail = async () => {
+    setEmailing(true);
+    setMessage(null);
+    try {
+      const res = await axios.post(
         `${props.api}/user/emailTransaction`,
         {},
         { withCredentials: true }
-      )
-      .then((res) => {
-        toast.dismiss(toastId);
-        toast.success(res.data, {
-          position: "top-center",
-        });
-      })
-      .catch((err) => {
-        toast.dismiss(toastId);
-        toast.error("Something went wrong", {
-          position: "top-center",
-        });
+      );
+      setMessage({
+        kind: "success",
+        text: `${res.data}. Check your registered email.`,
       });
+    } catch {
+      setMessage({ kind: "error", text: "Could not send the email. Try again." });
+    } finally {
+      setEmailing(false);
+    }
   };
 
-  const totalPages = Math.ceil(transactions.length / itemsPerPage);
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-
-  const currentTransactions = transactions.slice(
-    indexOfFirstItem,
-    indexOfLastItem
-  );
-
-  const handlePrint = () => {
+  const downloadPdf = () => {
     const doc = new jsPDF();
-
-    // Add title
-    doc.text("Transactions History", 14, 10);
-
-    // Add table
-    const tableColumn = ["Username", "Amount", "Mode", "Date", "Time"];
-    const tableRows = transactions.map((transaction) => [
-      transaction.username,
-      transaction.amount,
-      transaction.mode,
-      transaction.transdate,
-      transaction.transtime,
-    ]);
-
+    doc.text(`Transaction history: ${username}`, 14, 10);
     doc.autoTable({
-      head: [tableColumn],
-      body: tableRows,
+      head: [["Date", "Time", "Mode", "Amount"]],
+      body: transactions.map((t) => [t.transdate, t.transtime, t.mode, t.amount]),
       startY: 20,
     });
-
-    // Save the PDF
     doc.save("transactions.pdf");
   };
 
-  return (
-    <div>
-      <div className="transhistory">
-        <h2 className="mainhead">Transaction History</h2>
+  const totalPages = Math.ceil(transactions.length / PER_PAGE);
+  const rows = transactions.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
-        {/* ✅ NO TRANSACTION MESSAGE */}
-        {transactions.length === 0 ? (
-          <h3 style={{ textAlign: "center" }}>
-            No transaction history found
-          </h3>
-        ) : (
-          <>
-            <div style={{ width: "90%", margin: "2vh auto", overflowX: "auto" }}>
-              <table border="3" style={{ width: "100%", textAlign: "center" }}>
+  return (
+    <UserLayout
+      api={props.api}
+      title="Transaction history"
+      subtitle="Every credit and debit on your account, newest first."
+    >
+      <div className="ad-toolbar">
+        {!loading && !error && (
+          <span className="ad-count">
+            {transactions.length} transaction
+            {transactions.length === 1 ? "" : "s"}
+          </span>
+        )}
+        <span className="ad-toolbar-spacer"></span>
+        <button
+          type="button"
+          className="ad-btn ad-btn-outline ad-btn-sm"
+          onClick={sendEmail}
+          disabled={loading || emailing || transactions.length === 0}
+        >
+          {emailing ? "Sending..." : "Email to me"}
+        </button>
+        <button
+          type="button"
+          className="ad-btn ad-btn-primary ad-btn-sm"
+          onClick={downloadPdf}
+          disabled={loading || transactions.length === 0}
+        >
+          Download PDF
+        </button>
+      </div>
+
+      {message && <Notice kind={message.kind}>{message.text}</Notice>}
+
+      {error && (
+        <Notice kind="error">
+          Could not load your transactions.{" "}
+          <button type="button" className="ad-link-btn" onClick={load}>
+            Try again
+          </button>
+        </Notice>
+      )}
+
+      {loading && <p className="ad-count">Loading transactions...</p>}
+
+      {!loading && !error && (
+        <>
+          <div className="ad-table-wrap" style={{ marginTop: message ? 16 : 0 }}>
+            {rows.length === 0 ? (
+              <p className="ad-empty">
+                No transactions yet. They will appear here after your first
+                deposit or transfer.
+              </p>
+            ) : (
+              <table className="ad-table">
                 <thead>
                   <tr>
-                    <th>Amount</th>
-                    <th>Mode</th>
                     <th>Date</th>
                     <th>Time</th>
+                    <th>Type</th>
+                    <th className="is-num">Amount</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {currentTransactions.map((transaction, index) => (
-                    <tr key={index}>
-                      <td>{transaction.amount}</td>
-                      <td>{transaction.mode}</td>
-                      <td>{transaction.transdate}</td>
-                      <td>{transaction.transtime}</td>
+                  {rows.map((t, i) => (
+                    <tr key={t._id ?? i}>
+                      <td>{t.transdate}</td>
+                      <td>{t.transtime}</td>
+                      <td>
+                        <span
+                          className={`ad-badge ${
+                            t.mode === "Credit" ? "is-credit" : "is-debit"
+                          }`}
+                        >
+                          {t.mode}
+                        </span>
+                      </td>
+                      <td className="is-num">{rupees(t.amount)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-
-            {/* ✅ PAGINATION CONTROLS */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                gap: "20px",
-                margin: "20px 0",
-              }}
-            >
-              <Button
-                variant="outlined"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => p - 1)}
-              >
-                Previous
-              </Button>
-
-              <span>
-                Page {currentPage} of {totalPages}
-              </span>
-
-              <Button
-                variant="outlined"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => p + 1)}
-              >
-                Next
-              </Button>
-            </div>
-
-            {/* ACTION BUTTONS */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-around",
-                width: "90%",
-                margin: "0 auto",
-              }}
-            >
-              <Button variant="contained" onClick={send}>
-                Send to email
-              </Button>
-
-              <Button variant="contained" onClick={handlePrint}>
-                Print Transactions
-              </Button>
-            </div>
-          </>
-        )}
-      </div>
-
-      <NavLink to="/userdashboard">
-        <Button variant="outlined" id="homebtn">
-          Go to main dashboard
-        </Button>
-      </NavLink>
-    </div>
+            )}
+          </div>
+          <Pager page={page} totalPages={totalPages} onChange={setPage} />
+        </>
+      )}
+    </UserLayout>
   );
 }

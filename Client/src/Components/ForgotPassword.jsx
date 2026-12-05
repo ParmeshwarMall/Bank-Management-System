@@ -1,187 +1,233 @@
-import Button from "@mui/material/Button";
 import { useState } from "react";
 import axios from "axios";
-import { Eye, EyeOff } from "lucide-react";
-import { toast } from "react-toastify";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import { NavLink } from "react-router-dom";
+import "../../public/CSS/AdminPages.css";
+import "../../public/CSS/Auth.css";
+import { Field, TextInput, PasswordInput, Notice } from "./AdminKit";
 
+// Three steps: username -> emailed code -> new password.
 export default function ForgotPassword(props) {
-  let [user, setUser] = useState({ username: "", password: "", otp: "" });
-  let [otpSent, setOtpSent] = useState(false);
-  let [isVerify, setIsVerify] = useState(false);
-  let name, value;
+  const [stage, setStage] = useState("username"); // username | code | password | done
+  const [user, setUser] = useState({ username: "", password: "", otp: "" });
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null); // { kind, text }
 
-  const handleInputs = (e) => {
+  const handleInputs = (e) =>
+    setUser((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+
+  const run = async (fn) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await fn();
+    } catch (err) {
+      setMessage({ kind: "error", text: "Something went wrong. Please try again." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendCode = (e) => {
     e.preventDefault();
-    name = e.target.name;
-    value = e.target.value;
-
-    setUser({ ...user, [name]: value });
-  };
-
-  const submit = async (event) => {
-    event.preventDefault();
-    const toastId = toast.loading("Waiting for confirmation...", {
-      position: "top-center",
-    });
-    const { username, password } = user;
-    await axios
-      .post(`${props.api}/user/passwordChange`, user)
-      .then((res) => {
-        toast.dismiss(toastId);
-        toast.info(res.data, {
-          position: "top-center",
+    run(async () => {
+      try {
+        await axios.post(`${props.api}/user/verifyUser`, {
+          username: user.username,
         });
-        setIsVerify(false);
-      })
-      .catch((err) => {
-        toast.dismiss(toastId);
-        toast.error("Something went wrong", {
-          position: "top-center",
+        setStage("code");
+        setMessage({
+          kind: "success",
+          text: "We emailed a 6-digit code to the address on your account.",
         });
-      });
-
-    setUser({ username: "", password: "", otp: "" });
-  };
-
-  const [passwordVisible, setPasswordVisible] = useState(false);
-
-  const handlePasswordVisibilityToggle = () => {
-    setPasswordVisible(!passwordVisible);
-  };
-
-  const sendOtp = async () => {
-    const { username } = user;
-    if (!username) {
-      toast.error("Enter Username", { position: "top-center" });
-      return;
-    }
-
-    try {
-      const toastId = toast.loading("Sending OTP, please wait...", {
-        position: "top-center",
-      });
-
-      const response = await axios.post(`${props.api}/user/verifyUser`, {
-        username,
-      });
-      if (response.status === 200) {
-        setOtpSent(true);
-        toast.update(toastId, {
-          render: "OTP sent successfully!",
-          type: "success",
-          isLoading: false,
-          autoClose: 3000,
-        });
-      } else {
-        toast.update(toastId, {
-          render: response.data.message,
-          type: "error",
-          isLoading: false,
-          autoClose: 3000,
-        });
+      } catch (err) {
+        if (err.response?.status === 404) {
+          setMessage({ kind: "error", text: "No account with that username." });
+        } else if (err.response?.status === 429) {
+          setMessage({ kind: "error", text: String(err.response.data) });
+        } else {
+          throw err;
+        }
       }
-    } catch (error) {
-      toast.error("Something went wrong!", { position: "top-center" });
-    }
+    });
   };
 
-  const verifyOTP = async () => {
-    try {
+  const checkCode = (e) => {
+    e.preventDefault();
+    run(async () => {
       const res = await axios.post(`${props.api}/user/checkOtp`, {
         purpose: "reset",
         key: user.username,
         otp: user.otp,
       });
       if (res.data.valid) {
-        toast.success("Email Verification Success", { position: "top-center" });
-        setIsVerify(true);
-        setOtpSent(false);
+        setStage("password");
       } else {
-        toast.error("Invalid OTP", { position: "top-center" });
+        setMessage({ kind: "error", text: "That code is wrong or has expired." });
       }
-    } catch {
-      toast.error("Invalid OTP", { position: "top-center" });
-    }
+    });
   };
 
+  const changePassword = (e) => {
+    e.preventDefault();
+    run(async () => {
+      const res = await axios.post(`${props.api}/user/passwordChange`, user);
+      const text = String(res.data);
+      if (text === "Password change successfully!") {
+        setStage("done");
+      } else {
+        setMessage({ kind: "error", text });
+      }
+    });
+  };
+
+  const restart = () => {
+    setStage("username");
+    setUser({ username: "", password: "", otp: "" });
+    setMessage(null);
+  };
+
+  const steps = ["Username", "Code", "New password"];
+  const stepIndex = { username: 0, code: 1, password: 2, done: 3 }[stage];
+
   return (
-    <div className="container8">
-      <h1 className="mainhead">Welcome to Password Change Page</h1>
-      <form onSubmit={submit}>
-        <div className="balinfo">
-          <label for="exampleFormControlInput1" class="form-label">
-            Enter Username:{" "}
-          </label>
-          &nbsp;&nbsp;&nbsp;&nbsp;
-          <input
-            type="name"
-            name="username"
-            class="form-control form2"
-            id="exampleFormControlInput1"
-            value={user.username}
-            onChange={handleInputs}
-            autoComplete="off"
-            disabled={otpSent}
-            required
-          />
-        </div>
-        <Button variant="contained" id="next-btn" onClick={sendOtp}>
-          Continue
-          <ArrowForwardIcon color="error" sx={{ ml: 1 }} />
-        </Button>
-        {otpSent && (
-          <div className="otp-verify">
-            <input
-              type="text"
-              value={user.otp}
-              name="otp"
-              onChange={handleInputs}
-              placeholder="Enter OTP"
-            />
-            <Button variant="contained" onClick={verifyOTP}>
-              Verify
-            </Button>
-          </div>
-        )}
-        {isVerify && (
-          <>
-            <div className="balinfo">
-              <label for="exampleFormControlInput2" class="form-label">
-                Enter New Password:{" "}
-              </label>
-              &nbsp;&nbsp;&nbsp;&nbsp;
-              <div className="pass">
-                <input
-                  type={passwordVisible ? "text" : "password"}
-                  name="password"
-                  class="form-control form2"
-                  id="exampleFormControlInput2"
-                  value={user.password}
+    <div className="fp">
+      <header className="fp-top">
+        <NavLink to="/" className="fp-brand">
+          Bharat<span>Bank</span>
+        </NavLink>
+        <NavLink to="/" className="fp-back">
+          <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Back to home
+        </NavLink>
+      </header>
+
+      <main className="fp-main">
+        <h1>Reset your password</h1>
+        <p className="fp-lede">
+          We'll email a one-time code to the address on your account.
+        </p>
+
+        <ol className="fp-steps" aria-label="Progress">
+          {steps.map((s, i) => (
+            <li
+              key={s}
+              className={i < stepIndex ? "is-done" : i === stepIndex ? "is-now" : ""}
+              aria-current={i === stepIndex ? "step" : undefined}
+            >
+              <span aria-hidden="true">
+                {i < stepIndex ? <i className="fa-solid fa-check"></i> : i + 1}
+              </span>
+              {s}
+            </li>
+          ))}
+        </ol>
+
+        {stage === "username" && (
+          <form className="ad-panel" onSubmit={sendCode}>
+            <div className="ad-form">
+              <Field label="Username" htmlFor="fp-username">
+                <TextInput
+                  id="fp-username"
+                  name="username"
+                  value={user.username}
                   onChange={handleInputs}
-                  autoComplete="off"
-                  required
                 />
+              </Field>
+              <div className="ad-actions">
                 <button
-                  type="button"
-                  onClick={handlePasswordVisibilityToggle}
-                  className="eye-icon3 cursor-pointer"
+                  type="submit"
+                  className="ad-btn ad-btn-primary"
+                  disabled={busy}
                 >
-                  {passwordVisible ? <Eye /> : <EyeOff />}
+                  {busy ? "Sending..." : "Send code"}
                 </button>
               </div>
             </div>
-
-            <Button type="submit" variant="outlined" id="balbtn">
-              Submit
-            </Button>
-          </>
+          </form>
         )}
-      </form>
 
-      <Button variant="outlined" id="homebtn" href="/">
-        Go to Home
-      </Button>
+        {stage === "code" && (
+          <form className="ad-panel" onSubmit={checkCode}>
+            <div className="ad-form">
+              <Field
+                label="6-digit code"
+                htmlFor="fp-otp"
+                hint={`Sent for ${user.username}. It expires in 10 minutes.`}
+              >
+                <TextInput
+                  id="fp-otp"
+                  name="otp"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={user.otp}
+                  onChange={handleInputs}
+                />
+              </Field>
+              <div className="ad-actions">
+                <button
+                  type="submit"
+                  className="ad-btn ad-btn-primary"
+                  disabled={busy || user.otp.length < 6}
+                >
+                  {busy ? "Checking..." : "Verify code"}
+                </button>
+                <button
+                  type="button"
+                  className="ad-btn ad-btn-outline"
+                  onClick={restart}
+                >
+                  Start again
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {stage === "password" && (
+          <form className="ad-panel" onSubmit={changePassword}>
+            <div className="ad-form">
+              <Field
+                label="New password"
+                htmlFor="fp-password"
+                hint="At least 6 characters"
+              >
+                <PasswordInput
+                  id="fp-password"
+                  name="password"
+                  value={user.password}
+                  onChange={handleInputs}
+                />
+              </Field>
+              <div className="ad-actions">
+                <button
+                  type="submit"
+                  className="ad-btn ad-btn-primary"
+                  disabled={busy}
+                >
+                  {busy ? "Saving..." : "Change password"}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {stage === "done" && (
+          <div className="ad-panel">
+            <h2>Password changed</h2>
+            <p className="ad-panel-sub">
+              You can now log in with your new password.
+            </p>
+            <NavLink to="/" className="ad-btn ad-btn-primary">
+              Go to login
+            </NavLink>
+          </div>
+        )}
+
+        {message && stage !== "done" && (
+          <Notice kind={message.kind}>{message.text}</Notice>
+        )}
+      </main>
     </div>
   );
 }

@@ -3,81 +3,79 @@ import { NavLink } from "react-router-dom";
 
 export default function Footer() {
   return (
-    <>
-      <footer className="footer">
-        <div className="footer-container">
-          <div className="footer-about">
-            <h2>About Us</h2>
-            <p>
-              We are dedicated to providing the best services and products to
-              our customers. Our goal is to bring satisfaction and value through
-              innovation and quality.
-            </p>
+    <footer className="site-footer">
+      <div className="footer-grid">
+        <div className="footer-brand">
+          <div className="footer-logo">
+            <span className="footer-logo-mark" aria-hidden="true">
+              <i className="fa-solid fa-building-columns"></i>
+            </span>
+            <span className="footer-logo-text">
+              Bharat<span>Bank</span>
+            </span>
           </div>
-
-          <div className="footer-links">
-            <h2>Quick Links</h2>
-            <ul>
-              <li>
-                <NavLink to="/">Home</NavLink>
-              </li>
-              <li>
-                <NavLink to="/services">Services</NavLink>
-              </li>
-              <li>
-                <NavLink to="/about">About Us</NavLink>
-              </li>
-              <li>
-                <NavLink to="/contact">Contact Us</NavLink>
-              </li>
-            </ul>
-          </div>
-
-          <div className="footer-social">
-            <h2>Follow Us</h2>
-            <ul className="social-links">
-              <li>
-                <a href="https://facebook.com" target="_blank" rel="noreferrer">
-                  Facebook
-                </a>
-              </li>
-              <li>
-                <a href="https://twitter.com" target="_blank" rel="noreferrer">
-                  Twitter
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://instagram.com"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Instagram
-                </a>
-              </li>
-              <li>
-                <a href="https://linkedin.com" target="_blank" rel="noreferrer">
-                  LinkedIn
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div className="footer-contact">
-            <h2>Contact Us</h2>
-            <p>123 Main St, City, Country</p>
-            <p>Email: info@example.com</p>
-            <p>Phone: +123 456 7890</p>
-          </div>
+          <p>
+            Simple, secure and always-on banking. Open an account, move money
+            and track every transaction from one place.
+          </p>
         </div>
-      </footer>
-      <div className="footerBottom">
-        <h4 className="creater">Design and Develop By Parmeshwar Mall</h4>
-        <h6 className="copyright">
-          &copy; {new Date().getFullYear()} www.onlinebanking.com. All Rights
-          Reserved
-        </h6>
+
+        <nav className="footer-col" aria-label="Quick links">
+          <h2>Quick links</h2>
+          <ul>
+            <li>
+              <NavLink to="/">Home</NavLink>
+            </li>
+            <li>
+              <NavLink to="/services">Services</NavLink>
+            </li>
+            <li>
+              <NavLink to="/about">About us</NavLink>
+            </li>
+            <li>
+              <NavLink to="/contact">Contact us</NavLink>
+            </li>
+          </ul>
+        </nav>
+
+        <div className="footer-col">
+          <h2>Get started</h2>
+          <ul>
+            <li>
+              <NavLink to="/userform">Open an account</NavLink>
+            </li>
+            <li>
+              <NavLink to="/passchg">Forgot password</NavLink>
+            </li>
+            <li>
+              <a href="/#login">Customer login</a>
+            </li>
+          </ul>
+        </div>
+
+        <div className="footer-col">
+          <h2>Contact</h2>
+          <ul className="footer-contact">
+            <li>
+              <i className="fa-solid fa-phone" aria-hidden="true"></i>
+              <a href="tel:+917706811920">7706811920</a>
+            </li>
+            <li>
+              <i className="fa-solid fa-envelope" aria-hidden="true"></i>
+              <a href="mailto:bharat.bank2021@gmail.com">
+                bharat.bank2021@gmail.com
+              </a>
+            </li>
+          </ul>
+        </div>
       </div>
-    </>
+
+      <div className="footer-bottom">
+        <p>
+          &copy; {new Date().getFullYear()} Bharat Bank. All rights reserved.
+        </p>
+        <p>Designed and developed by Parmeshwar Mall</p>
+      </div>
+    </footer>
   );
 }

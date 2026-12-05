@@ -1,166 +1,125 @@
-import * as React from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
-import "../../public/CSS/DetaiForm.css";
-import { useNavigate } from "react-router-dom";
-import { useState } from "react";
-import { toast } from "react-toastify";
+import { useUserContext } from "../Context/UserContext";
+import UserLayout from "./UserLayout";
+import { Field, TextInput, Notice } from "./AdminKit";
 
+// A customer edits their own details. Who they are comes from the login, not the form.
 export default function UpdateDetails(props) {
-  let [user, setUser] = useState({
-    ousername: "",
+  const { setUserDashboardData } = useUserContext();
+  const [user, setUser] = useState({
     nusername: "",
-    password: "",
     email: "",
     contact: "",
     add: "",
   });
-  let name, value;
-  const handleInputs = (e) => {
-    name = e.target.name;
-    value = e.target.value;
+  const [current, setCurrent] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null); // { kind, text }
 
-    setUser({ ...user, [name]: value });
-  };
+  // Start from the current values so the customer only edits what changed.
+  useEffect(() => {
+    axios
+      .get(`${props.api}/user/detail`, { withCredentials: true })
+      .then((res) => {
+        setCurrent(res.data);
+        setUser({
+          nusername: res.data.username || "",
+          email: res.data.email || "",
+          contact: res.data.contact ? String(res.data.contact) : "",
+          add: res.data.add || "",
+        });
+      })
+      .catch(() => {});
+  }, [props.api]);
 
-  const navigate = useNavigate();
+  const handleInputs = (e) =>
+    setUser((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    const toastId = toast.loading("Waiting for conformation...", {
-      position: "top-center",
-    });
-
-    const { ousername, nusername, password, email, contact, add } = user;
-    await axios
-      .post(`${props.api}/user/updateDetails`, user, {
+    setBusy(true);
+    setResult(null);
+    try {
+      const res = await axios.post(`${props.api}/user/updateDetails`, user, {
         withCredentials: true,
-      })
-      .then((res) => {
-        if (res.data == "Invalid") {
-          toast.dismiss(toastId);
-          toast.info("User not found!", {
-            position: "top-center",
-          });
-        } else {
-          toast.dismiss(toastId);
-          toast.info(res.data, {
-            position: "top-center",
-          });
-          setUser({
-            ousername: "",
-            nusername: "",
-            password: "",
-            email: "",
-            contact: "",
-            add: "",
-          });
-        }
-      })
-      .catch((err) => {
-        toast.dismiss(toastId);
-        toast.error("Something went wrong", {
-          position: "top-center",
-        });
       });
-  };
-
-  const [passwordVisible, setPasswordVisible] = useState(false);
-
-  const handlePasswordVisibilityToggle = () => {
-    setPasswordVisible(!passwordVisible);
+      const text = String(res.data);
+      if (text === "Update details successfully") {
+        setResult({ kind: "success", text: "Your details have been updated." });
+        setUserDashboardData(null); // dashboard reloads the new values
+        setCurrent((prev) => ({ ...prev, username: user.nusername }));
+      } else if (text === "Invalid") {
+        setResult({ kind: "error", text: "Your account could not be found." });
+      } else {
+        setResult({ kind: "error", text });
+      }
+    } catch (err) {
+      setResult({ kind: "error", text: "Something went wrong. Please try again." });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <div className="container6">
-      <div className="form">
-        <div className="heading">
-          <h2>Fill Form For Update Details</h2>
+    <UserLayout
+      api={props.api}
+      title="Update details"
+      subtitle="Change your username, email, phone number or address."
+    >
+      <form className="ad-panel" onSubmit={handleSubmit}>
+        <div className="ad-form">
+          <div className="ad-grid-2">
+            <Field label="Username" htmlFor="ud-user">
+              <TextInput
+                id="ud-user"
+                name="nusername"
+                value={user.nusername}
+                onChange={handleInputs}
+              />
+            </Field>
+            <Field label="Email" htmlFor="ud-email">
+              <TextInput
+                id="ud-email"
+                name="email"
+                type="email"
+                value={user.email}
+                onChange={handleInputs}
+              />
+            </Field>
+            <Field label="Contact number" htmlFor="ud-contact" hint="10 digits">
+              <TextInput
+                id="ud-contact"
+                name="contact"
+                type="tel"
+                inputMode="numeric"
+                pattern="\d{10}"
+                maxLength={10}
+                value={user.contact}
+                onChange={handleInputs}
+              />
+            </Field>
+            <Field label="Address" htmlFor="ud-add">
+              <TextInput
+                id="ud-add"
+                name="add"
+                value={user.add}
+                onChange={handleInputs}
+              />
+            </Field>
+          </div>
+          <div className="ad-actions">
+            <button
+              type="submit"
+              className="ad-btn ad-btn-primary"
+              disabled={busy || !current}
+            >
+              {busy ? "Saving..." : "Save changes"}
+            </button>
+          </div>
         </div>
-        <br />
-        <form onSubmit={handleSubmit} className="formInfo">
-          <div className="mb-3">
-            <label for="exampleFormControlInput5" class="form-label">
-              Old UserName:{" "}
-            </label>
-            <input
-              type="text"
-              name="ousername"
-              placeholder="Enter Username"
-              class="form-control form1"
-              id="exampleFormControlInput5"
-              autoComplete="off"
-              value={user.ousername}
-              onChange={handleInputs}
-              required
-            />
-          </div>
-          <div className="mb-3">
-            <label for="exampleFormControlInput5" class="form-label">
-              New UserName:{" "}
-            </label>
-            <input
-              type="text"
-              name="nusername"
-              placeholder="Enter Username"
-              class="form-control form1"
-              id="exampleFormControlInput5"
-              autoComplete="off"
-              value={user.nusername}
-              onChange={handleInputs}
-            />
-          </div>
-          <div className="mb-3">
-            <label for="exampleFormControlInput4" class="form-label">
-              Email:{" "}
-            </label>
-            <input
-              type="email"
-              name="email"
-              placeholder="Enter Email"
-              class="form-control form1"
-              id="exampleFormControlInput4"
-              autoComplete="off"
-              value={user.email}
-              onChange={handleInputs}
-            />
-          </div>
-          <div className="mb-3">
-            <label for="exampleFormControlInput4" class="form-label">
-              Contact No.{" "}
-            </label>
-            <input
-              type="number"
-              name="contact"
-              placeholder="Enter Contact no."
-              class="form-control form1"
-              id="exampleFormControlInput4"
-              autoComplete="off"
-              value={user.contact}
-              onChange={handleInputs}
-            />
-          </div>
-
-          <div className="mb-3">
-            <label for="exampleFormControlInput7" class="form-label">
-              Address:{" "}
-            </label>
-            <input
-              type="text"
-              name="add"
-              placeholder="Enter Address"
-              class="form-control form1"
-              id="exampleFormControlInput7"
-              autoComplete="off"
-              value={user.add}
-              onChange={handleInputs}
-            />
-          </div>
-
-          <button type="submit" class="btn btn-primary subBtn">
-            Submit
-          </button>
-        </form>
-      </div>
-    </div>
+      </form>
+      {result && <Notice kind={result.kind}>{result.text}</Notice>}
+    </UserLayout>
   );
 }

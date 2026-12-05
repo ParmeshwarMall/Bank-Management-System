@@ -1,110 +1,83 @@
-import Button from "@mui/material/Button";
 import { useState } from "react";
 import axios from "axios";
-import { NavLink } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
-import { toast } from "react-toastify";
+import AdminLayout from "./AdminLayout";
+import { Field, TextInput, PasswordInput, Notice, rupees } from "./AdminKit";
+
+const PREFIX = "Your current amount is: ";
 
 export default function Balance(props) {
-  let [user, setUser] = useState({ username: "", password: "" });
-  let name, value;
+  const [user, setUser] = useState({ username: "", password: "" });
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null); // { balance } or { error }
 
-  const handleInputs = (e) => {
-    e.preventDefault();
-    name = e.target.name;
-    value = e.target.value;
-
-    setUser({ ...user, [name]: value });
-  };
+  const handleInputs = (e) =>
+    setUser((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   const submit = async (event) => {
     event.preventDefault();
-    const toastId = toast.loading("Fetching balance, please wait...", {
-      position: "top-center",
-    });
-    await axios
-      .post(`${props.api}/admin/balance`, user, {
+    setBusy(true);
+    setResult(null);
+    try {
+      const res = await axios.post(`${props.api}/admin/balance`, user, {
         withCredentials: true,
-      })
-      .then((res) => {
-        toast.dismiss(toastId);
-        toast.info(res.data, {
-          position: "top-center",
-        });
-      })
-      .catch((err) => {
-        toast.dismiss(toastId);
-        toast.error("Something went wrong", {
-          position: "top-center",
-        });
       });
-
-    setUser({ username: "", password: "" });
-  };
-
-  const [passwordVisible, setPasswordVisible] = useState(false);
-
-  const handlePasswordVisibilityToggle = () => {
-    setPasswordVisible(!passwordVisible);
+      const text = String(res.data);
+      setResult(
+        text.startsWith(PREFIX)
+          ? { balance: text.slice(PREFIX.length), username: user.username }
+          : { error: text }
+      );
+    } catch (err) {
+      setResult({ error: "Something went wrong. Please try again." });
+    } finally {
+      setBusy(false);
+      setUser((prev) => ({ ...prev, password: "" }));
+    }
   };
 
   return (
-    <div className="container8">
-      <h1 className="mainhead">Welcome to Balance Enquiry page</h1>
-      <form onSubmit={submit}>
-        <div className="balinfo">
-          <label for="exampleFormControlInput1" class="form-label">
-            Enter Username:{" "}
-          </label>
-          &nbsp;&nbsp;&nbsp;&nbsp;
-          <input
-            type="name"
-            name="username"
-            class="form-control form2"
-            id="exampleFormControlInput1"
-            onChange={handleInputs}
-            value={user.username}
-            autoComplete="off"
-            required
-          />
-        </div>
-        <div className="balinfo">
-          <label for="exampleFormControlInput2" class="form-label">
-            Enter Password:{" "}
-          </label>
-          &nbsp;&nbsp;&nbsp;&nbsp;
-          <div className="pass">
-            <input
-              type={passwordVisible ? "text" : "password"}
-              name="password"
-              class="form-control form2"
-              id="exampleFormControlInput2"
+    <AdminLayout
+      api={props.api}
+      title="Check balance"
+      subtitle="Enter the customer's username and password to see their balance."
+    >
+      <form className="ad-panel" onSubmit={submit}>
+        <div className="ad-form">
+          <Field label="Customer username" htmlFor="bal-username">
+            <TextInput
+              id="bal-username"
+              name="username"
+              value={user.username}
               onChange={handleInputs}
-              value={user.password}
-              autoComplete="off"
-              required
             />
+          </Field>
+          <Field label="Customer password" htmlFor="bal-password">
+            <PasswordInput
+              id="bal-password"
+              name="password"
+              value={user.password}
+              onChange={handleInputs}
+            />
+          </Field>
+          <div className="ad-actions">
             <button
-              type="button"
-              onClick={handlePasswordVisibilityToggle}
-              className="eye-icon3 cursor-pointer"
+              type="submit"
+              className="ad-btn ad-btn-primary"
+              disabled={busy}
             >
-              {passwordVisible ? <Eye /> : <EyeOff />}
+              {busy ? "Checking..." : "Check balance"}
             </button>
           </div>
         </div>
-
-        <Button type="submit" variant="outlined" id="balbtn" className="subBtn">
-          Submit
-        </Button>
-        <hr />
       </form>
 
-      <NavLink to="/admdashboard">
-        <Button variant="outlined" id="homebtn">
-          Go to main dashboard
-        </Button>
-      </NavLink>
-    </div>
+      {result?.balance !== undefined && (
+        <div className="ad-balance" role="status">
+          <span>Current balance of {result.username}</span>
+          <strong>{rupees(result.balance)}</strong>
+        </div>
+      )}
+      {result?.error && <Notice kind="error">{result.error}</Notice>}
+    </AdminLayout>
   );
 }

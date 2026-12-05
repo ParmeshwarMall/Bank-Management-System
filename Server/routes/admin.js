@@ -12,6 +12,7 @@ import {
   transaction,
   emailTransaction,
   userDetail,
+  updateUserDetails,
   allUsers,
   allTransactions,
   logout,
@@ -41,6 +42,7 @@ router.post("/deleteAccount", adminMiddleware, deleteAccount);
 router.post("/transaction", adminMiddleware, transaction);
 router.post("/emailTransaction", adminMiddleware, emailTransaction);
 router.post("/userDetail", adminMiddleware, userDetail);
+router.post("/updateDetails", adminMiddleware, updateUserDetails);
 router.get("/allUsers", adminMiddleware, allUsers);
 router.get("/allTransactions", adminMiddleware, allTransactions);
 router.post("/logout", logout);

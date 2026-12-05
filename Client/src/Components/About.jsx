@@ -1,129 +1,112 @@
-import Navbar from "./Navbar";
+import { NavLink } from "react-router-dom";
+import InfoPage, { InfoSection } from "./InfoPage";
+
+const protections = [
+  {
+    title: "Passwords are never stored as text",
+    text: "They are saved in an encrypted (hashed) form, so nobody can read them back.",
+  },
+  {
+    title: "A code on every customer login",
+    text: "After your password, we email a 6-digit code to the address on your account. It works once and expires after 10 minutes.",
+  },
+  {
+    title: "Sessions end after one hour",
+    text: "You are signed out automatically, and you can log out at any time.",
+  },
+  {
+    title: "Every rupee is recorded",
+    text: "Each credit and debit is saved with its date and time. A transfer is only made if the sender has enough balance.",
+  },
+  {
+    title: "Repeated guesses are blocked",
+    text: "Too many login, code or reset attempts in a short time are temporarily refused.",
+  },
+];
 
 export default function About() {
   return (
-    <>
-      <Navbar />
+    <InfoPage
+      title="About Bharat Bank"
+      lead="Bharat Bank is an online banking application for customers and bank staff. You can open an account, move money and keep track of every transaction from one place."
+    >
+      <InfoSection
+        title="What it does"
+        intro="One system with two sides: a customer area and a staff area."
+      >
+        <div className="info-two">
+          <div>
+            <h3>Customers can</h3>
+            <ul className="info-list">
+              <li>Open an account online and verify their email</li>
+              <li>Log in with a password and an emailed code</li>
+              <li>Send money to another account by username</li>
+              <li>View, download or email their statement</li>
+              <li>Update their contact details and reset a forgotten password</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Bank staff can</h3>
+            <ul className="info-list">
+              <li>Open and close customer accounts</li>
+              <li>Check balances and view customer details</li>
+              <li>Record deposits, withdrawals and transfers</li>
+              <li>Update customer details</li>
+              <li>See every customer and every transaction</li>
+            </ul>
+          </div>
+        </div>
+      </InfoSection>
 
-      <div className="container10">
-        <h1 className="mainhead">
-          Welcome to our project dedicated to revolutionizing the banking
-          experience!
-        </h1>
-        <h6>
-          At this bank, we understand the importance of financial services in
-          everyone's lives. With the rapid advancements in technology and
-          evolving customer expectations, we recognized the need for a modern
-          banking solution that seamlessly integrates innovation with
-          reliability.Our project aims to redefine the banking experience by
-          leveraging cutting-edge technology to empower our customers and
-          provide them with convenient, secure, and personalized financial
-          services.
-        </h6>
+      <InfoSection title="Our mission">
+        <p className="info-statement">
+          To empower individuals and businesses by delivering banking that is
+          simple to use and easy to trust.
+        </p>
+      </InfoSection>
 
-        <h2>Our Mission:</h2>
-        <h6>
-          To empower individuals and businesses by delivering innovative banking
-          solutions that simplify financial management and enhance prosperity.
-        </h6>
-
-        <h2>Our Goals:</h2>
-        <ul>
+      <InfoSection title="Our goals">
+        <ul className="info-list">
           <li>
-            <h6>
-              Provide a user-friendly digital platform accessible to all
-              customers, regardless of their technical expertise.
-            </h6>
+            Keep the platform easy to use for everyone, whatever their
+            technical experience.
           </li>
           <li>
-            <h6>
-              Offer a comprehensive suite of banking services tailored to meet
-              the diverse needs of our customers.
-            </h6>
+            Cover the everyday banking tasks people actually need, from opening
+            an account to getting a statement.
           </li>
+          <li>Protect customers' money and personal information.</li>
           <li>
-            <h6>
-              Ensure the highest standards of security and privacy to safeguard
-              our customers' financial information.
-            </h6>
-          </li>
-          <li>
-            <h6>
-              Foster financial literacy and empower our customers to make
-              informed financial decisions.
-            </h6>
+            Help people learn: the home page links to government schemes and
+            banking basics.
           </li>
         </ul>
+      </InfoSection>
 
-        <h2>Our Values:</h2>
-        <ul>
-          <li>
-            <h6>
-              Customer-Centricity:We prioritize the needs and preferences of our
-              customers in everything we do. Every decision we make revolves
-              around creating an exceptional customer experience, ensuring
-              satisfaction, and building trust through responsive and
-              personalized services.
-            </h6>
-          </li>
-          <li>
-            <h6>
-              Innovation: We continuously explore new technologies and ideas to
-              enhance our services and improve the banking experience. By
-              staying ahead of industry trends, we aim to deliver cutting-edge
-              solutions that meet the evolving demands of a digital-first world.
-            </h6>
-          </li>
-          <li>
-            <h6>
-              Integrity: We uphold the highest ethical standards and
-              transparency in all our interactions. Our commitment to honesty,
-              accountability, and fairness ensures we maintain long-lasting
-              relationships based on mutual respect and trust.
-            </h6>
-          </li>
-          <li>
-            <h6>
-              Collaboration: We believe in the power of collaboration and
-              partnership to achieve shared goals and drive positive change. By
-              fostering teamwork within our organization and working with
-              external partners, we strive to create synergies that benefit all
-              stakeholders.
-            </h6>
-          </li>
-          <li>
-            <h6>
-              Community Engagement: We are committed to supporting the
-              communities we serve and contributing to their growth and
-              development.
-            </h6>
-          </li>
-          <li>
-            <h6>
-              Excellence: We strive for excellence in every aspect of our
-              operations. Our focus on continuous improvement, operational
-              efficiency, and delivering superior quality ensures we exceed
-              expectations and set benchmarks in the industry.
-            </h6>
-          </li>
-          <li>
-            <h6>
-              Diversity and Inclusion: We embrace diversity and inclusivity,
-              ensuring a welcoming environment for employees, customers, and
-              partners. By valuing different perspectives and backgrounds, we
-              cultivate innovation, empathy, and mutual respect.
-            </h6>
-          </li>
-          <li>
-            <h6>
-              Empowerment: We empower our customers by providing them with the
-              tools, resources, and knowledge they need to achieve their
-              financial goals. Similarly, we empower our employees to innovate,
-              grow, and take ownership of their contributions.
-            </h6>
-          </li>
-        </ul>
-      </div>
-    </>
+      <InfoSection
+        title="How we protect your account"
+        intro="These protections are built into the application today."
+      >
+        <dl className="info-defs">
+          {protections.map((p) => (
+            <div key={p.title}>
+              <dt>{p.title}</dt>
+              <dd>{p.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </InfoSection>
+
+      <InfoSection title="Who built it">
+        <p>
+          Bharat Bank was designed and developed by Parmeshwar Mall. Questions
+          or feedback are welcome on the{" "}
+          <NavLink to="/contact" className="info-link">
+            contact page
+          </NavLink>
+          .
+        </p>
+      </InfoSection>
+    </InfoPage>
   );
 }

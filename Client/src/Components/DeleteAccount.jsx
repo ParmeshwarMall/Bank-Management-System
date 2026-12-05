@@ -1,111 +1,109 @@
-import Button from "@mui/material/Button";
 import { useState } from "react";
 import axios from "axios";
-import { NavLink } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
-import { toast } from "react-toastify";
+import AdminLayout from "./AdminLayout";
+import { Field, TextInput, PasswordInput, Notice, Dialog } from "./AdminKit";
+
+const OK = "Account delete successfully";
 
 export default function DeleteAccount(props) {
-  let [user, setUser] = useState({ username: "", password: "" });
-  let name, value;
+  const [user, setUser] = useState({ username: "", password: "" });
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null); // { kind, text }
 
-  const handleInputs = (e) => {
+  const handleInputs = (e) =>
+    setUser((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+
+  // Deleting is permanent, so ask once more before sending the request.
+  const ask = (e) => {
     e.preventDefault();
-    name = e.target.name;
-    value = e.target.value;
-
-    setUser({ ...user, [name]: value });
+    setResult(null);
+    setConfirming(true);
   };
 
-  const submit = async (event) => {
-    event.preventDefault();
-    const toastId = toast.loading("Waiting for confirmation...", {
-      position: "top-center",
-    });
-    const { username, password } = user;
-    await axios
-      .post(`${props.api}/admin/deleteAccount`, user, {
+  const remove = async () => {
+    setConfirming(false);
+    setBusy(true);
+    try {
+      const res = await axios.post(`${props.api}/admin/deleteAccount`, user, {
         withCredentials: true,
-      })
-      .then((res) => {
-        toast.dismiss(toastId);
-        toast.info(res.data, {
-          position: "top-center",
-        });
-      })
-      .catch((err) => {
-        toast.dismiss(toastId);
-        toast.info("Something went wrong", {
-          position: "top-center",
-        });
       });
-
-    setUser({ username: "", password: "" });
-  };
-
-  const [passwordVisible, setPasswordVisible] = useState(false);
-
-  const handlePasswordVisibilityToggle = () => {
-    setPasswordVisible(!passwordVisible);
+      const text = String(res.data);
+      const ok = text === OK;
+      setResult({
+        kind: ok ? "success" : "error",
+        text: ok ? `The account ${user.username} has been deleted.` : text,
+      });
+      setUser(ok ? { username: "", password: "" } : { ...user, password: "" });
+    } catch (err) {
+      setResult({ kind: "error", text: "Something went wrong. Please try again." });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <div className="container8">
-      <h1 className="mainhead">Welcome to Delete Account Page</h1>
-      <form onSubmit={submit}>
-        <div className="balinfo">
-          <label for="exampleFormControlInput1" class="form-label">
-            Enter Username:{" "}
-          </label>
-          &nbsp;&nbsp;&nbsp;&nbsp;
-          <input
-            type="name"
-            name="username"
-            class="form-control form2"
-            id="exampleFormControlInput1"
-            value={user.username}
-            onChange={handleInputs}
-            autoComplete="off"
-            required
-          />
-        </div>
-        <div className="balinfo">
-          <label for="exampleFormControlInput2" class="form-label">
-            Enter Password:{" "}
-          </label>
-          &nbsp;&nbsp;&nbsp;&nbsp;
-          <div className="pass">
-            <input
-              type={passwordVisible ? "text" : "password"}
+    <AdminLayout
+      api={props.api}
+      title="Delete account"
+      subtitle="Permanently close a customer's account and remove their transactions."
+    >
+      <form className="ad-panel" onSubmit={ask}>
+        <div className="ad-form">
+          <Field label="Customer username" htmlFor="del-username">
+            <TextInput
+              id="del-username"
+              name="username"
+              value={user.username}
+              onChange={handleInputs}
+            />
+          </Field>
+          <Field label="Customer password" htmlFor="del-password">
+            <PasswordInput
+              id="del-password"
               name="password"
-              class="form-control form2"
-              id="exampleFormControlInput2"
               value={user.password}
               onChange={handleInputs}
-              autoComplete="off"
-              required
             />
+          </Field>
+          <div className="ad-actions">
             <button
-              type="button"
-              onClick={handlePasswordVisibilityToggle}
-              className="eye-icon3 cursor-pointer"
+              type="submit"
+              className="ad-btn ad-btn-danger"
+              disabled={busy}
             >
-              {passwordVisible ? <Eye /> : <EyeOff />}
+              {busy ? "Deleting..." : "Delete account"}
             </button>
           </div>
         </div>
-
-        <Button type="submit" variant="outlined" id="balbtn">
-          Submit
-        </Button>
-        <hr />
       </form>
+      {result && <Notice kind={result.kind}>{result.text}</Notice>}
 
-      <NavLink to="/admdashboard">
-        <Button variant="outlined" id="homebtn">
-          Go to main dashboard
-        </Button>
-      </NavLink>
-    </div>
+      {confirming && (
+        <Dialog title="Delete this account?" onClose={() => setConfirming(false)}>
+          <p>
+            This deletes <strong>{user.username}</strong> and every transaction
+            on the account. It cannot be undone.
+          </p>
+          <div className="ad-modal-actions">
+            <button
+              type="button"
+              className="ad-btn ad-btn-outline"
+              onClick={() => setConfirming(false)}
+              autoFocus
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="ad-btn ad-btn-danger"
+              onClick={remove}
+            >
+              Delete account
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </AdminLayout>
   );
 }

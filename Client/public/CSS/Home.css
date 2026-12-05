@@ -1,0 +1,887 @@
+/* =========================================================
+   Home page – scoped under .hm so it can't leak into other pages.
+   Tokens (--navy-*, --saffron, ...) are defined in Navbar.css.
+   ========================================================= */
+
+.hm {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.hm *,
+.hm *::before,
+.hm *::after {
+  box-sizing: border-box;
+}
+
+.hm h1,
+.hm h2,
+.hm h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.hm p {
+  margin: 0;
+}
+
+.hm h1,
+.hm h2 {
+  text-wrap: balance;
+}
+
+.hm-hero-inner > * {
+  min-width: 0;
+}
+
+.hm a {
+  text-decoration: none;
+}
+
+.hm :focus-visible {
+  outline: 3px solid rgba(47, 111, 237, 0.5);
+  outline-offset: 2px;
+}
+
+/* ---------- Buttons ---------- */
+.hm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 22px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.2s, background 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.hm-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.hm-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hm-btn-lg {
+  padding: 16px 28px;
+  font-size: 16px;
+}
+
+.hm-btn-block {
+  width: 100%;
+}
+
+.hm-btn-primary {
+  background: var(--navy-900);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(10, 31, 68, 0.25);
+}
+
+.hm-btn-primary:hover:not(:disabled) {
+  background: var(--navy-700);
+}
+
+.hm-btn-accent {
+  background: var(--saffron);
+  color: var(--navy-950);
+  box-shadow: 0 8px 22px rgba(255, 153, 51, 0.35);
+}
+
+.hm-btn-accent:hover {
+  background: #ffa94d;
+}
+
+.hm-btn-ghost {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hm-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.hm-btn-plain {
+  background: transparent;
+  color: var(--muted);
+}
+
+.hm-btn-plain:hover {
+  background: #eef2fa;
+  color: var(--ink);
+}
+
+.hm-link {
+  color: var(--blue-500);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.hm-link:hover {
+  text-decoration: underline !important;
+}
+
+/* ---------- Hero ---------- */
+.hm-hero {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  padding: 80px 24px 104px;
+  background:
+    radial-gradient(900px 480px at 85% -10%, rgba(47, 111, 237, 0.45), transparent 60%),
+    radial-gradient(700px 420px at -10% 110%, rgba(255, 153, 51, 0.2), transparent 60%),
+    linear-gradient(160deg, var(--navy-800) 0%, var(--navy-950) 100%);
+}
+
+.hm-hero::after {
+  /* tricolour accent line */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: linear-gradient(90deg, var(--saffron) 0 33.3%, #fff 33.3% 66.6%, var(--green) 66.6% 100%);
+}
+
+.hm-hero-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 64px;
+  align-items: center;
+}
+
+.hm-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.hm-eyebrow i {
+  color: var(--saffron);
+}
+
+.hm-hero h1 {
+  margin-top: 22px;
+  font-size: clamp(2.2rem, 4.6vw, 3.6rem);
+  line-height: 1.08;
+  font-weight: 800;
+}
+
+.hm-hero h1 em {
+  font-style: normal;
+  color: var(--saffron);
+}
+
+.hm-hero-copy > p {
+  margin-top: 20px;
+  max-width: 540px;
+  font-size: 18px;
+  line-height: 1.65;
+  color: #c9d6f0;
+}
+
+.hm-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 32px;
+}
+
+.hm-trust {
+  list-style: none;
+  margin: 44px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+  max-width: 540px;
+}
+
+.hm-trust li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #dbe5fa;
+}
+
+.hm-trust i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--saffron);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- Login card ---------- */
+.hm-login {
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow: var(--shadow-lg);
+  scroll-margin-top: 90px;
+}
+
+.hm-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 24px;
+  border-radius: 14px;
+  background: #eef2fa;
+}
+
+.hm-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.hm-tabs button.is-active {
+  background: #fff;
+  color: var(--navy-900);
+  box-shadow: var(--shadow-sm);
+}
+
+.hm-login h2 {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.hm-login-sub {
+  margin: 8px 0 22px !important;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.hm-field {
+  margin-bottom: 16px;
+}
+
+.hm-field label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.hm-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.hm-field input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fbfcfe;
+  font-family: var(--font);
+  font-size: 15px;
+  color: var(--ink);
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.hm-field input:hover {
+  border-color: #c8d3e8;
+}
+
+.hm-field input:focus {
+  outline: none;
+  background: #fff;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 4px rgba(47, 111, 237, 0.15);
+}
+
+.hm-pass {
+  position: relative;
+}
+
+.hm-pass input {
+  padding-right: 48px;
+}
+
+.hm-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.hm-eye:hover {
+  background: #eef2fa;
+  color: var(--ink);
+}
+
+.hm-eye svg {
+  width: 20px;
+  height: 20px;
+}
+
+.hm-captcha {
+  margin: 4px 0 18px;
+  min-height: 78px;
+}
+
+.hm-login-foot {
+  margin-top: 18px !important;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---------- Sections ---------- */
+.hm-section {
+  padding: 88px 24px;
+}
+
+.hm-section-alt {
+  background: #fff;
+}
+
+.hm-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.hm-head {
+  max-width: 640px;
+  margin: 0 auto 48px;
+  text-align: center;
+}
+
+.hm-kicker {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--saffron-600);
+}
+
+.hm-head h2 {
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--navy-900);
+}
+
+.hm-head p {
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+/* ---------- Features ---------- */
+.hm-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.hm-feature {
+  padding: 28px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+}
+
+.hm-feature:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: transparent;
+}
+
+.hm-feature-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  font-size: 20px;
+  color: var(--navy-700);
+  background: #e6edfb;
+}
+
+.hm-feature h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.hm-feature p {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+/* ---------- Segments ---------- */
+.hm-segments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.hm-segment {
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.hm-segment img {
+  display: block;
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+}
+
+.hm-segment-body {
+  padding: 28px;
+}
+
+.hm-segment h3 {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.hm-segment-body > p {
+  margin-top: 8px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.hm-segment ul {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.hm-segment li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hm-segment li i {
+  color: var(--green);
+}
+
+/* ---------- Schemes ---------- */
+.hm-schemes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.hm-scheme {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: inherit;
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+
+.hm-scheme:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-md);
+}
+
+.hm-scheme-img {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #dfe6f3;
+}
+
+.hm-scheme-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s;
+}
+
+.hm-scheme:hover .hm-scheme-img img {
+  transform: scale(1.05);
+}
+
+.hm-chip {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.hm-scheme-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 22px;
+}
+
+.hm-scheme h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.hm-scheme-body p {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hm-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 18px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue-500);
+}
+
+.hm-more i {
+  font-size: 12px;
+}
+
+/* ---------- Gallery ---------- */
+.hm-gallery {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.hm .hm-gallery .carousel-inner {
+  width: 100%;
+}
+
+.hm-gallery .carousel-item img {
+  display: block;
+  width: 100%;
+  height: 440px;
+  object-fit: cover;
+}
+
+.hm-gallery .carousel-control-prev,
+.hm-gallery .carousel-control-next {
+  width: 12%;
+}
+
+.hm-gallery .carousel-control-prev-icon,
+.hm-gallery .carousel-control-next-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 1rem;
+  border-radius: 50%;
+  background-color: rgba(6, 22, 49, 0.55);
+  background-size: 50%;
+}
+
+/* ---------- CTA ---------- */
+.hm-cta {
+  padding: 0 24px 88px;
+  background: #fff;
+}
+
+.hm-cta-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 44px 48px;
+  border-radius: var(--radius-lg);
+  color: #fff;
+  background:
+    radial-gradient(500px 240px at 100% 0, rgba(255, 153, 51, 0.28), transparent 60%),
+    linear-gradient(135deg, var(--navy-700), var(--navy-950));
+}
+
+.hm-cta h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  font-weight: 800;
+}
+
+.hm-cta p {
+  margin-top: 8px;
+  color: #c9d6f0;
+  font-size: 17px;
+}
+
+/* ---------- OTP dialog ---------- */
+.hm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 22, 49, 0.6);
+  backdrop-filter: blur(4px);
+  animation: hm-fade 0.2s ease-out;
+}
+
+.hm-modal-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 28px 24px;
+  text-align: center;
+  background: #fff;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: hm-pop 0.25s ease-out;
+}
+
+.hm-modal-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  font-size: 24px;
+  color: var(--navy-700);
+  background: #e6edfb;
+}
+
+.hm-modal-card h2 {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.hm-modal-card > p {
+  margin: 8px 0 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.hm-otp {
+  width: 100%;
+  height: 56px;
+  margin-bottom: 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: #fbfcfe;
+  text-align: center;
+  font-family: var(--font);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: var(--ink);
+}
+
+.hm-otp:focus {
+  outline: none;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 4px rgba(47, 111, 237, 0.15);
+  background: #fff;
+}
+
+.hm-modal-card .hm-btn + .hm-btn {
+  margin-top: 8px;
+}
+
+@keyframes hm-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .hm-hero-inner {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+
+  .hm-login {
+    max-width: 520px;
+    width: 100%;
+  }
+
+  .hm-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hm-schemes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .hm-hero {
+    padding: 48px 16px 72px;
+  }
+
+  .hm-hero-copy > p {
+    font-size: 16px;
+  }
+
+  .hm-hero-actions .hm-btn {
+    flex: 1 1 100%;
+  }
+
+  .hm-trust {
+    grid-template-columns: 1fr;
+    margin-top: 32px;
+  }
+
+  .hm-login {
+    padding: 22px 18px;
+  }
+
+  .hm-section {
+    padding: 56px 16px;
+  }
+
+  .hm-head {
+    margin-bottom: 32px;
+  }
+
+  .hm-features,
+  .hm-schemes,
+  .hm-segments {
+    grid-template-columns: 1fr;
+  }
+
+  .hm-segment ul {
+    grid-template-columns: 1fr;
+  }
+
+  .hm-segment img {
+    height: 190px;
+  }
+
+  .hm-gallery .carousel-item img {
+    height: 240px;
+  }
+
+  .hm-cta {
+    padding: 0 16px 56px;
+  }
+
+  .hm-cta-inner {
+    padding: 32px 24px;
+  }
+
+  .hm-cta-inner .hm-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  /* reCAPTCHA is a fixed 304px wide widget */
+  .hm-captcha {
+    transform: scale(0.88);
+    transform-origin: left top;
+    height: 70px;
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm *,
+  .hm-modal,
+  .hm-modal-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}

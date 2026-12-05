@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import Otp from "../models/otp.js";
-import otp_email_template from "../controllers/otpSendTemplate.js";
+import { otpEmail } from "../controllers/otpSendTemplate.js";
 import { sendMail } from "./mail.js";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -25,11 +25,7 @@ export const issueOtp = async (purpose, key, email) => {
     },
     { upsert: true }
   );
-  await sendMail({
-    to: email,
-    subject: "Verification",
-    html: otp_email_template.replace("{OTP_CODE}", otp),
-  });
+  await sendMail({ to: email, ...otpEmail(purpose, otp) });
 };
 
 // Checks an OTP. With consume=true a correct OTP can't be used again.

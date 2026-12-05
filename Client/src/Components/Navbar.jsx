@@ -1,93 +1,69 @@
-import React, { useState, useEffect } from "react";
-import Button from "@mui/material/Button";
+import React, { useState } from "react";
 import MenuIcon from "@mui/icons-material/Menu";
 import CloseIcon from "@mui/icons-material/Close";
 import { NavLink } from "react-router-dom";
 import "../../public/CSS/Navbar.css";
 
+const links = [
+  { to: "/", label: "Home" },
+  { to: "/about", label: "About us" },
+  { to: "/services", label: "Services" },
+  { to: "/contact", label: "Contact us" },
+];
+
 export default function Navbar() {
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const toggleMobileMenu = () => {
-    setMobileMenuOpen(!isMobileMenuOpen);
-  };
-
-  useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.classList.add("mobile-menu-open");
-    } else {
-      document.body.classList.remove("mobile-menu-open");
-    }
-  }, [isMobileMenuOpen]);
+  const closeMenu = () => setMobileMenuOpen(false);
 
   return (
-    <div className="navBar">
-      <img src="/logo.jpg" alt="" class="logo-poster" />
-      <div className={`items ${isMobileMenuOpen ? "active" : ""}`}>
-        <ul className={`nav-items ${isMobileMenuOpen ? "active" : ""}`}>
-          <li className="item">
-            <i class="far fa-snowflake"></i>
-          </li>
-          <li className="item">
-            <NavLink to="/">
-              <Button
-                variant="outlined"
-                size="small"
-                id="btn"
-                onClick={toggleMobileMenu}
-              >
-                Home
-              </Button>
-            </NavLink>
-          </li>
-          <li className="item">
-            <NavLink to="/about">
-              <Button
-                variant="outlined"
-                size="small"
-                id="btn"
-                onClick={toggleMobileMenu}
-              >
-                About us
-              </Button>
-            </NavLink>
-          </li>
-          <li className="item">
-            <NavLink to="/services">
-              <Button
-                variant="outlined"
-                size="small"
-                id="btn"
-                onClick={toggleMobileMenu}
-              >
-                Services
-              </Button>
-            </NavLink>
-          </li>
-          <li className="item">
-            <NavLink to="/contact">
-              <Button
-                variant="outlined"
-                size="small"
-                id="btn"
-                onClick={toggleMobileMenu}
-              >
-                Contact us
-              </Button>
-            </NavLink>
-          </li>
-          <li className="item">
-            <i class="far fa-snowflake"></i>
-          </li>
-        </ul>
+    <header className="navBar">
+      <div className="nav-inner">
+        <NavLink to="/" className="brand" onClick={closeMenu}>
+          <span className="brand-mark" aria-hidden="true">
+            <i className="fa-solid fa-building-columns"></i>
+          </span>
+          <span className="brand-text">
+            Bharat<span>Bank</span>
+          </span>
+        </NavLink>
+
+        <nav
+          id="main-nav"
+          aria-label="Main"
+          className={`nav-menu ${isMobileMenuOpen ? "active" : ""}`}
+        >
+          <ul className="nav-items">
+            {links.map((l) => (
+              <li key={l.to}>
+                <NavLink
+                  to={l.to}
+                  end={l.to === "/"}
+                  className={({ isActive }) =>
+                    `nav-link${isActive ? " is-active" : ""}`
+                  }
+                  onClick={closeMenu}
+                >
+                  {l.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+          <NavLink to="/userform" className="nav-cta" onClick={closeMenu}>
+            Open account
+          </NavLink>
+        </nav>
+
+        <button
+          type="button"
+          className="mobile-menu-icon"
+          aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="main-nav"
+          onClick={() => setMobileMenuOpen(!isMobileMenuOpen)}
+        >
+          {isMobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
+        </button>
       </div>
-      <div className="nav-logo">
-        <img src="/logo3.png" alt="" className="logo3" />
-        <img src="/logo2.png" alt="" className="logoposter2" />
-      </div>
-      <div className="mobile-menu-icon" onClick={toggleMobileMenu}>
-        {isMobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
-      </div>
-    </div>
+    </header>
   );
 }

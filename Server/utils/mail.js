@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 
 let transporter;
 
-export const sendMail = ({ to, subject, html }) => {
+export const sendMail = ({ to, subject, html, text }) => {
   transporter ??= nodemailer.createTransport({
     service: "gmail",
     secure: true,
@@ -17,5 +17,6 @@ export const sendMail = ({ to, subject, html }) => {
     to,
     subject,
     html,
+    text,
   });
 };

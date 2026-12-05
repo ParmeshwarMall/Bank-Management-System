@@ -16,6 +16,8 @@ import {
   transferFunds,
 } from "../utils/money.js";
 import { emailHistory } from "../utils/history.js";
+import { welcomeEmail } from "../utils/emails.js";
+import { updateProfile } from "../utils/profile.js";
 
 const isText = (v) => typeof v === "string" && v.length > 0;
 
@@ -159,13 +161,12 @@ const createAccount = (isAdmin) => async (req, res) => {
     try {
       await sendMail({
         to: email,
-        subject: "Welcome to Bharat Bank!",
-        html: `<h3>Dear ${name},</h3>
-               <p>Thank you for choosing <strong>Bharat Bank</strong>. Your account has been successfully opened.</p>
-               <p>For any queries, contact our support team.</p>
-               <br/>
-               <p>Best Regards,</p>
-               <p>Bharat Bank Team</p>`,
+        ...welcomeEmail({
+          name,
+          username,
+          acctype,
+          balance: openingBalance,
+        }),
       });
     } catch (mailErr) {
       console.error("Welcome email failed:", mailErr);
@@ -327,6 +328,21 @@ export const emailTransaction = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).send("Failed to send email");
+  }
+};
+
+// Admin edits any customer's contact details or username.
+export const updateUserDetails = async (req, res) => {
+  const { ousername } = req.body;
+  if (!isText(ousername)) return res.send("Invalid");
+  try {
+    const result = await updateProfile(ousername, req.body);
+    if (result.status === "invalid") return res.send("Invalid");
+    if (result.status === "exists") return res.send("Username already exists");
+    res.send("Update details successfully");
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("An error occurred. Please try again later.");
   }
 };
 

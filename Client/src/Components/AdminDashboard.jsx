@@ -1,219 +1,128 @@
-import "../../public/CSS/Dashboard.css";
-import Button from "@mui/material/Button";
 import { NavLink } from "react-router-dom";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
-import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
 import { useAdminContext } from "../Context/AdminContext";
+import AdminLayout from "./AdminLayout";
+import { adminGroups } from "./adminNav";
+import useCountUp from "./useCountUp";
 
 export default function AdminDashboard(props) {
-  const [users, setUsers] = useState({ currUsers: 0, totalTransaction: 0 });
-  const [displayedUsers, setDisplayedUsers] = useState(0);
-  const [displayedTransactions, setDisplayedTransactions] = useState(0);
-  const [loading, setLoading] = useState(true);
   const { adminStats, setAdminStats } = useAdminContext();
+  const [stats, setStats] = useState(adminStats);
+  const [loading, setLoading] = useState(!adminStats);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    if (adminStats) {
-      setUsers(adminStats);
-      setLoading(false);
-      return;
-    }
-
-    const fetchUsers = async () => {
-      setLoading(true);
-      const toastId = toast.loading("Fetching details, please wait...", {
-        position: "top-center",
-      });
-
-      try {
-        const response = await axios.get(`${props.api}/admin/allUsers`, {
-          withCredentials: true,
-        });
-
-        const { totalUsers, totalTransactions } = response.data;
-
-        const data = {
-          currUsers: totalUsers,
-          totalTransaction: totalTransactions,
-        };
-
-        setUsers(data);
-        setAdminStats(data);
-        setLoading(false);
-        toast.dismiss(toastId);
-      } catch (error) {
-        toast.dismiss(toastId);
-        toast.error("Failed to fetch details");
-        setLoading(false);
-      }
-    };
-
-    fetchUsers();
-  }, [props.api, adminStats, setAdminStats]);
-
-  useEffect(() => {
-    if (users.currUsers > 0) {
-      const duration = 100;
-      const incrementUsers = users.currUsers / duration;
-      const incrementTransactions = users.totalTransaction / duration;
-
-      let userCount = 0;
-      let transactionCount = 0;
-
-      const interval = setInterval(() => {
-        userCount += incrementUsers;
-        transactionCount += incrementTransactions;
-
-        setDisplayedUsers(Math.min(Math.ceil(userCount), users.currUsers));
-        setDisplayedTransactions(
-          Math.min(Math.ceil(transactionCount), users.totalTransaction)
-        );
-
-        if (
-          userCount >= users.currUsers &&
-          transactionCount >= users.totalTransaction
-        ) {
-          clearInterval(interval);
-        }
-      }, 1);
-
-      return () => clearInterval(interval);
-    }
-  }, [users.currUsers, users.totalTransaction]);
-
-  const navigate = useNavigate();
-
-  const logout = async () => {
+  const load = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
     try {
-      await axios.post(
-        `${props.api}/admin/logout`,
-        {},
-        { withCredentials: true }
-      );
-      toast.success("Logged out successfully!", { position: "top-center" });
-      navigate("/");
-      window.location.reload();
+      const response = await axios.get(`${props.api}/admin/allUsers`, {
+        withCredentials: true,
+      });
+      const { totalUsers, totalTransactions } = response.data;
+      const data = {
+        currUsers: totalUsers,
+        totalTransaction: totalTransactions,
+      };
+      setStats(data);
+      setAdminStats(data);
     } catch (error) {
-      console.error("Logout failed:", error);
-      toast.error("Error logging out!", { position: "top-center" });
+      setFailed(true);
+    } finally {
+      setLoading(false);
     }
-  };
+  }, [props.api, setAdminStats]);
+
+  useEffect(() => {
+    if (!adminStats) load();
+    // load once on mount; the cached value is reused when coming back
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const customers = useCountUp(stats?.currUsers ?? 0);
+  const transactions = useCountUp(stats?.totalTransaction ?? 0);
+  const shown = (n) => (stats ? n.toLocaleString("en-IN") : "-");
 
   return (
-    <div className="admdashboard">
-      {loading && <div className="loading-overlay">Loading...</div>}
-      <div className={`container7 ${loading ? "disabled" : ""}`}>
-        <br />
-        <h1 className="dash-mainhead">Welcome To the Dashboard</h1>
-        <div className="users">
-          <div className="usersnumber">
-            <h3>{`Number of active users: ${displayedUsers}`}</h3>
-            <div className="accInfo1">
-              <h4>Check All Users</h4>
-              <NavLink to="/allusers">
-                <Button variant="contained" id="accbtn" color="primary">
-                  Click here
-                </Button>
-              </NavLink>
-            </div>
-          </div>
-          <div className="userstrans">
-            <h3>{`Total number of transactions: ${displayedTransactions}`}</h3>
-            <div className="accInfo1">
-              <h4>Check All Transactions</h4>
-              <NavLink to="/alltransactions">
-                <Button variant="contained" id="accbtn" color="primary">
-                  Click here
-                </Button>
-              </NavLink>
-            </div>
-          </div>
-        </div>
-        <div className="container71">
-          <div className="accInfo1">
-            <h3>For New Acc Open</h3>
-            <NavLink to="/form">
-              <Button variant="contained" id="accbtn" color="primary">
-                Click here
-              </Button>
-            </NavLink>
-          </div>
-          <div className="accInfo1">
-            <h3>Check Balance</h3>
-            <NavLink to="/balance">
-              <Button variant="contained" id="accbtn" color="primary">
-                Click here
-              </Button>
-            </NavLink>
-          </div>
-          <div className="accInfo1">
-            <h3>For Deposite</h3>
-            <NavLink to="/deposite">
-              <Button variant="contained" id="accbtn" color="primary">
-                Click here
-              </Button>
-            </NavLink>
-          </div>
-          <div className="accInfo1">
-            <h3>For Withdraw</h3>
-            <NavLink to="/withdraw">
-              <Button variant="contained" id="accbtn" color="primary">
-                Click here
-              </Button>
-            </NavLink>
-          </div>
-          <div className="accInfo1">
-            <h3>For Money Transfer</h3>
-            <NavLink to="/transfer">
-              <Button variant="contained" id="accbtn" color="primary">
-                Click here
-              </Button>
-            </NavLink>
-          </div>
-          <div className="accInfo1">
-            <h3>For Transaction History</h3>
-            <NavLink to="/transaction">
-              <Button variant="contained" id="accbtn" color="primary">
-                Click here
-              </Button>
-            </NavLink>
-          </div>
-          <div className="accInfo1">
-            <h3>For Check Details</h3>
-            <NavLink to="/detail">
-              <Button variant="contained" id="accbtn" color="primary">
-                Click here
-              </Button>
-            </NavLink>
-          </div>
-          <div className="accInfo1">
-            <h3>For Update Details</h3>
-            <NavLink to="/updtdetail">
-              <Button variant="contained" id="accbtn" color="primary">
-                Click here
-              </Button>
-            </NavLink>
-          </div>
-          <div className="accInfo1">
-            <h3>For Delete Account</h3>
-            <NavLink to="/delete">
-              <Button variant="contained" id="accbtn" color="primary">
-                Click here
-              </Button>
-            </NavLink>
-          </div>
-        </div>
-        <Button
-          variant="outlined"
-          id="homebtn"
-          onClick={logout}
+    <AdminLayout
+      api={props.api}
+      title="Dashboard"
+      subtitle="Welcome back. Pick a task or open a record below."
+      actions={
+        <button
+          type="button"
+          className="ad-refresh"
+          onClick={load}
           disabled={loading}
         >
-          Logout
-        </Button>
-      </div>
-    </div>
+          <i
+            className={`fa-solid fa-rotate${loading ? " fa-spin" : ""}`}
+            aria-hidden="true"
+          ></i>
+          {loading ? "Refreshing" : "Refresh"}
+        </button>
+      }
+    >
+      {failed && (
+        <p className="ad-error" role="alert">
+          Could not load the totals.{" "}
+          <button type="button" onClick={load}>
+            Try again
+          </button>
+        </p>
+      )}
+
+      <section className="ad-stats" aria-label="Totals">
+        <NavLink to="/allusers" className="ad-stat">
+          <span className="ad-stat-icon">
+            <i className="fa-solid fa-users" aria-hidden="true"></i>
+          </span>
+          <span className="ad-stat-body">
+            <span className="ad-stat-label">Active customers</span>
+            <span className="ad-stat-value">{shown(customers)}</span>
+          </span>
+          <span className="ad-stat-link">
+            View all
+            <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </span>
+        </NavLink>
+        <NavLink to="/alltransactions" className="ad-stat">
+          <span className="ad-stat-icon">
+            <i className="fa-solid fa-receipt" aria-hidden="true"></i>
+          </span>
+          <span className="ad-stat-body">
+            <span className="ad-stat-label">Total transactions</span>
+            <span className="ad-stat-value">{shown(transactions)}</span>
+          </span>
+          <span className="ad-stat-link">
+            View all
+            <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </span>
+        </NavLink>
+      </section>
+
+      {adminGroups.map((g) => (
+        <section className="ad-group" key={g.title} aria-label={g.title}>
+          <h2>{g.title}</h2>
+          <div className="ad-tasks">
+            {g.items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={`ad-task${item.danger ? " is-danger" : ""}`}
+              >
+                <span className="ad-task-icon">
+                  <i className={item.icon} aria-hidden="true"></i>
+                </span>
+                <span className="ad-task-text">
+                  <strong>{item.label}</strong>
+                  <span>{item.text}</span>
+                </span>
+              </NavLink>
+            ))}
+          </div>
+        </section>
+      ))}
+    </AdminLayout>
   );
 }

@@ -1,255 +1,183 @@
-import Button from "@mui/material/Button";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import axios from "axios";
-import { NavLink } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
-import { toast } from "react-toastify";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
+import AdminLayout from "./AdminLayout";
+import { Field, TextInput, Notice, Pager, rupees } from "./AdminKit";
+
+const PER_PAGE = 10;
+
+// newest first (dates are stored as YYYY-MM-DD and HH:MM:SS, so they sort as text)
+const newestFirst = (list) =>
+  [...list].sort((a, b) =>
+    `${b.transdate} ${b.transtime}`.localeCompare(`${a.transdate} ${a.transtime}`)
+  );
 
 export default function TransactionHistory(props) {
-  const [user, setUser] = useState({ username: "", password: "" });
-  const [transactions, setTransactions] = useState([]);
-  const [style, setStyle] = useState({ display: "none" });
-  const [passwordVisible, setPasswordVisible] = useState(false);
-
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-
-  const handleInputs = (e) => {
-    setUser({ ...user, [e.target.name]: e.target.value });
-  };
+  const [username, setUsername] = useState("");
+  const [shownFor, setShownFor] = useState("");
+  const [transactions, setTransactions] = useState(null); // null = not searched yet
+  const [page, setPage] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [emailing, setEmailing] = useState(false);
+  const [message, setMessage] = useState(null); // { kind, text }
 
   const submit = async (event) => {
     event.preventDefault();
-    const toastId = toast.loading("Fetching transaction history...", {
-      position: "top-center",
-    });
-
+    setBusy(true);
+    setMessage(null);
     try {
-      const res = await axios.post(`${props.api}/admin/transaction`, user, {
-        withCredentials: true,
-      });
-
+      const res = await axios.post(
+        `${props.api}/admin/transaction`,
+        { username },
+        { withCredentials: true }
+      );
       if (res.data === "InvalidU") {
-        toast.info("Invalid Username!", { position: "top-center" });
-      } else if (res.data === "InvalidP") {
-        toast.info("Invalid Password!", { position: "top-center" });
+        setTransactions(null);
+        setMessage({ kind: "error", text: "No customer with that username." });
       } else {
-        setTransactions(res.data);
-        setStyle({ display: "block" });
-        setCurrentPage(1);
-        toast.success("Transaction history shown below", {
-          position: "top-center",
-        });
+        setTransactions(newestFirst(res.data));
+        setShownFor(username);
+        setPage(1);
       }
     } catch (err) {
-      toast.error("Something went wrong", { position: "top-center" });
+      setMessage({ kind: "error", text: "Something went wrong. Please try again." });
     } finally {
-      toast.dismiss(toastId);
+      setBusy(false);
     }
   };
 
-  const send = async (e) => {
-    e.preventDefault();
-    const toastId = toast.loading("Waiting for confirmation...", {
-      position: "top-center",
-    });
+  const sendEmail = async () => {
+    setEmailing(true);
+    setMessage(null);
     try {
       const res = await axios.post(
         `${props.api}/admin/emailTransaction`,
-        user,
+        { username: shownFor },
         { withCredentials: true }
       );
-      toast.success(res.data, { position: "top-center" });
+      setMessage({ kind: "success", text: String(res.data) });
     } catch {
-      toast.error("Failed to send email");
+      setMessage({ kind: "error", text: "Failed to send the email." });
     } finally {
-      toast.dismiss(toastId);
+      setEmailing(false);
     }
   };
 
-  const handlePasswordVisibilityToggle = () => {
-    setPasswordVisible(!passwordVisible);
-  };
-
-  // Pagination logic
-  const totalPages = Math.ceil(transactions.length / itemsPerPage);
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-
-  const currentTransactions = transactions.slice(
-    indexOfFirstItem,
-    indexOfLastItem
-  );
-
-  const handlePrint = () => {
+  const downloadPdf = () => {
     const doc = new jsPDF();
-    doc.text("Transactions History", 14, 10);
-
-    const tableColumn = ["Amount", "Mode", "Date", "Time"];
-    const tableRows = transactions.map((t) => [
-      t.amount,
-      t.mode,
-      t.transdate,
-      t.transtime,
-    ]);
-
+    doc.text(`Transaction history: ${shownFor}`, 14, 10);
     doc.autoTable({
-      head: [tableColumn],
-      body: tableRows,
+      head: [["Amount", "Mode", "Date", "Time"]],
+      body: transactions.map((t) => [t.amount, t.mode, t.transdate, t.transtime]),
       startY: 20,
     });
-
     doc.save("transactions.pdf");
   };
 
+  const totalPages = Math.ceil((transactions?.length ?? 0) / PER_PAGE);
+  const rows = (transactions ?? []).slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
   return (
-    <div>
-      {/* Login Form */}
-      <div className="container8">
-        <h1 className="mainhead">Welcome to Transaction History Page</h1>
-
-        <form onSubmit={submit}>
-          <div className="balinfo">
-            <label className="form-label">Enter Username:</label>
-            <input
-              type="text"
+    <AdminLayout
+      api={props.api}
+      title="Transaction history"
+      subtitle="Look up the statement for one customer."
+    >
+      <form className="ad-panel" onSubmit={submit}>
+        <div className="ad-form">
+          <Field label="Customer username" htmlFor="th-username">
+            <TextInput
+              id="th-username"
               name="username"
-              className="form-control form2"
-              value={user.username}
-              onChange={handleInputs}
-              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
             />
-          </div>
-
-          <div className="balinfo">
-            <label className="form-label">Enter Password:</label>
-            <div className="pass">
-              <input
-                type={passwordVisible ? "text" : "password"}
-                name="password"
-                className="form-control form2"
-                value={user.password}
-                onChange={handleInputs}
-                required
-              />
-              <button
-                type="button"
-                onClick={handlePasswordVisibilityToggle}
-                className="eye-icon3"
-              >
-                {passwordVisible ? <Eye /> : <EyeOff />}
-              </button>
-            </div>
-          </div>
-
-          <Button type="submit" variant="outlined" id="balbtn">
-            Submit
-          </Button>
-          <hr />
-        </form>
-
-        <NavLink to="/admdashboard">
-          <Button variant="outlined" id="homebtn">
-            Go to main dashboard
-          </Button>
-        </NavLink>
-      </div>
-
-      {/* Transaction History */}
-      <div className="transhistory" style={style}>
-        <h2 className="mainhead">Transaction History</h2>
-
-        {transactions.length === 0 ? (
-          <h3 style={{ textAlign: "center" }}>No transaction history found</h3>
-        ) : (
-          <>
-            <div
-              style={{ width: "90%", margin: "2vh auto", overflowX: "auto" }}
+          </Field>
+          <div className="ad-actions">
+            <button
+              type="submit"
+              className="ad-btn ad-btn-primary"
+              disabled={busy}
             >
-              <table border="3" style={{ width: "100%", textAlign: "center" }}>
-                <thead>
-                  <tr>
-                    <th>Amount</th>
-                    <th>Mode</th>
-                    <th>Date</th>
-                    <th>Time</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {currentTransactions.map((transaction, index) => (
-                    <tr key={index}>
-                      <td>{transaction.amount}</td>
-                      <td>{transaction.mode}</td>
-                      <td>{transaction.transdate}</td>
-                      <td>{transaction.transtime}</td>
+              {busy ? "Searching..." : "Show history"}
+            </button>
+          </div>
+        </div>
+      </form>
+
+      {message && <Notice kind={message.kind}>{message.text}</Notice>}
+
+      {transactions && (
+        <section style={{ marginTop: 28 }} aria-label="Transactions">
+          <div className="ad-toolbar">
+            <span className="ad-count">
+              {transactions.length} transaction
+              {transactions.length === 1 ? "" : "s"} for <strong>{shownFor}</strong>
+            </span>
+            <span className="ad-toolbar-spacer"></span>
+            {transactions.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="ad-btn ad-btn-outline ad-btn-sm"
+                  onClick={sendEmail}
+                  disabled={emailing}
+                >
+                  {emailing ? "Sending..." : "Email to customer"}
+                </button>
+                <button
+                  type="button"
+                  className="ad-btn ad-btn-primary ad-btn-sm"
+                  onClick={downloadPdf}
+                >
+                  Download PDF
+                </button>
+              </>
+            )}
+          </div>
+
+          {transactions.length === 0 ? (
+            <div className="ad-table-wrap">
+              <p className="ad-empty">This customer has no transactions yet.</p>
+            </div>
+          ) : (
+            <>
+              <div className="ad-table-wrap">
+                <table className="ad-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Time</th>
+                      <th>Type</th>
+                      <th className="is-num">Amount</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                gap: "20px",
-                marginBottom: "20px",
-              }}
-            >
-              <Button
-                variant="outlined"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => p - 1)}
-              >
-                Previous
-              </Button>
-
-              <span>
-                Page {currentPage} of {totalPages}
-              </span>
-
-              <Button
-                variant="outlined"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => p + 1)}
-              >
-                Next
-              </Button>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-around",
-                width: "90%",
-                margin: "0 auto",
-              }}
-            >
-              <Button
-                variant="contained"
-                className="btn btn-primary"
-                onClick={send}
-                style={{ height: "40px" }}
-              >
-                Send to email
-              </Button>
-
-              <Button
-                variant="contained"
-                className="btn btn-primary"
-                onClick={handlePrint}
-                style={{ height: "40px" }}
-              >
-                Print Transactions
-              </Button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+                  </thead>
+                  <tbody>
+                    {rows.map((t, i) => (
+                      <tr key={t._id ?? i}>
+                        <td>{t.transdate}</td>
+                        <td>{t.transtime}</td>
+                        <td>
+                          <span
+                            className={`ad-badge ${
+                              t.mode === "Credit" ? "is-credit" : "is-debit"
+                            }`}
+                          >
+                            {t.mode}
+                          </span>
+                        </td>
+                        <td className="is-num">{rupees(t.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Pager page={page} totalPages={totalPages} onChange={setPage} />
+            </>
+          )}
+        </section>
+      )}
+    </AdminLayout>
   );
 }

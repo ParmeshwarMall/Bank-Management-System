@@ -1,200 +1,154 @@
-import Button from "@mui/material/Button";
 import { NavLink } from "react-router-dom";
-import "../../public/CSS/Dashboard.css";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
-import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
 import { useUserContext } from "../Context/UserContext";
+import UserLayout from "./UserLayout";
+import { userGroups } from "./userNav";
+import { Notice, rupees } from "./AdminKit";
+import useCountUp from "./useCountUp";
 
 export default function Userdashboard(props) {
-  const [user, setUser] = useState({ username: "", password: "" });
-  const [details, setDetails] = useState({});
-  const [loading, setLoading] = useState(true);
-
   const { userDashboardData, setUserDashboardData } = useUserContext();
+  const [details, setDetails] = useState(userDashboardData);
+  const [loading, setLoading] = useState(!userDashboardData);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    if (userDashboardData) {
-      setDetails(userDashboardData);
-      setLoading(false);
-      return;
-    }
-    const fetchData = async () => {
-      const toastId = toast.loading("Fetching details, please wait...", {
-        position: "top-center",
-      });
-      setLoading(true);
-      try {
-        const response = await axios.get(`${props.api}/user/detail`, {
-          withCredentials: true,
-        });
-        setDetails(response.data);
-        setUserDashboardData(response.data);
-        toast.dismiss(toastId);
-        toast.info("Details fetch successfully", {
-          position: "top-center",
-          autoClose: 2000,
-        });
-        setLoading(false);
-      } catch (error) {
-        toast.dismiss(toastId);
-        toast.error("Failed to fetch details. Please try again!", {
-          position: "top-center",
-          autoClose: 2000,
-        });
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [user, props.api, userDashboardData, setUserDashboardData]);
-
-  function ObjectDisplay({ obj }) {
-    return (
-      <div className="info">
-        <h1 className="mainhead">Your Details!</h1>
-        <br />
-        <div className="detail-container">
-          <div className="image-signature">
-            <img
-              src={obj.image}
-              alt="Image"
-              style={{ height: "200px", width: "200px" }}
-            />
-            <img
-              src={obj.signature}
-              alt="signature"
-              style={{ height: "40px", width: "200px" }}
-            />
-          </div>
-          <ul>
-            <li>
-              <strong>Name: </strong> {obj.name}
-            </li>
-            <li>
-              <strong>Father Name: </strong> {obj.fname}
-            </li>
-            <li>
-              <strong>DOB: </strong> {obj.dob}
-            </li>
-            <li>
-              <strong>Email ID: </strong> {obj.email}
-            </li>
-            <li>
-              <strong>Contact No.: </strong> {obj.contact}
-            </li>
-            <li>
-              <strong>Aadhaar No.: </strong> {obj.aadhaar}
-            </li>
-            <li>
-              <strong>PAN No.: </strong> {obj.pan}
-            </li>
-            <li>
-              <strong>Username: </strong> {obj.username}
-            </li>
-            <li>
-              <strong>Account Type: </strong> {obj.acctype}
-            </li>
-            <li>
-              <strong>Balance: </strong> {obj.amount}
-            </li>
-            <li>
-              <strong>Address: </strong> {obj.add}
-            </li>
-          </ul>
-        </div>
-      </div>
-    );
-  }
-
-  const [displayedAmount, setDisplayedAmount] = useState(0);
-
-  useEffect(() => {
-    if (details.amount > 0) {
-      const duration = 100;
-      const incrementAmount = details.amount / duration;
-
-      let userAmount = 0;
-
-      const interval = setInterval(() => {
-        userAmount += incrementAmount;
-
-        setDisplayedAmount(Math.min(Math.ceil(userAmount), details.amount));
-
-        if (userAmount >= details.amount) {
-          clearInterval(interval);
-        }
-      }, 1);
-
-      return () => clearInterval(interval);
-    }
-  }, [details.amount]);
-
-  const navigate = useNavigate();
-
-  const logout = async () => {
+  const load = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
     try {
-      await axios.post(
-        `${props.api}/user/logout`,
-        {},
-        { withCredentials: true }
-      );
-
-      toast.success("Logged out successfully!", { position: "top-center" });
-      navigate("/");
-      window.location.reload();
+      const response = await axios.get(`${props.api}/user/detail`, {
+        withCredentials: true,
+      });
+      setDetails(response.data);
+      setUserDashboardData(response.data);
     } catch (error) {
-      console.error("Logout failed:", error);
-      toast.error("Error logging out!", { position: "top-center" });
+      setFailed(true);
+    } finally {
+      setLoading(false);
     }
-  };
+  }, [props.api, setUserDashboardData]);
+
+  // Always refresh on arrival: the cached copy can be out of date after a transfer.
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const amount = details?.amount ?? 0;
+  const counted = useCountUp(Math.round(amount));
+  // show the exact amount (with paise) once the count-up has finished
+  const balance = counted === Math.round(amount) ? amount : counted;
+  const firstName = details?.name ? details.name.split(" ")[0] : "";
+
+  const profile = details && [
+    ["Name", details.name],
+    ["Father's name", details.fname],
+    ["Date of birth", details.dob],
+    ["Email", details.email],
+    ["Contact number", details.contact],
+    ["Aadhaar number", details.aadhaar],
+    ["PAN", details.pan || "Not given"],
+    ["Username", details.username],
+  ];
 
   return (
-    <div className="user-dashboard">
-      {loading && <div className="loading-overlay">Loading...</div>}
-      <div className={`container7 ${loading ? "disabled" : ""}`}>
-        <br />
-        <h1 className="dash-mainhead">{`WELCOME ${details.name}`}</h1>
-        <div className="user-container">
-          <div className="user-container1">
-            <div className="user-balance">
-              <h2 className="user-balance-head">{`Your Current Balance: ${displayedAmount}`}</h2>
-            </div>
-            <div className="container71">
-              <div className="accInfo1">
-                <h3>Check Transaction History</h3>
-                <NavLink to="/usertransaction">
-                  <Button variant="contained" id="accbtn" color="primary">
-                    Click here
-                  </Button>
-                </NavLink>
-              </div>
-              <div className="accInfo1">
-                <h3>Transfer Money</h3>
-                <NavLink to="/usermoneytransfer">
-                  <Button variant="contained" id="accbtn" color="primary">
-                    Click here
-                  </Button>
-                </NavLink>
-              </div>
-              <div className="accInfo1">
-                <h3>Update Details</h3>
-                <NavLink to="/updtdetail">
-                  <Button variant="contained" id="accbtn" color="primary">
-                    Click here
-                  </Button>
-                </NavLink>
-              </div>
-            </div>
-          </div>
-          <div className="user-details">
-            <ObjectDisplay obj={details} />
-          </div>
+    <UserLayout
+      api={props.api}
+      title={firstName ? `Welcome, ${firstName}` : "Welcome"}
+      subtitle="Your balance, quick actions and account details."
+      actions={
+        <button
+          type="button"
+          className="ad-refresh"
+          onClick={load}
+          disabled={loading}
+        >
+          <i
+            className={`fa-solid fa-rotate${loading ? " fa-spin" : ""}`}
+            aria-hidden="true"
+          ></i>
+          {loading ? "Refreshing" : "Refresh"}
+        </button>
+      }
+    >
+      {failed && (
+        <Notice kind="error">
+          Could not load your details.{" "}
+          <button type="button" className="ad-link-btn" onClick={load}>
+            Try again
+          </button>
+        </Notice>
+      )}
+
+      <section className="ad-balance-card" aria-label="Balance">
+        <div>
+          <span>Current balance</span>
+          <strong>{details ? rupees(balance) : "-"}</strong>
         </div>
-        <Button variant="outlined" id="homebtn" onClick={logout}>
-          Logout
-        </Button>
-      </div>
-    </div>
+        <dl>
+          <div>
+            <dt>Account type</dt>
+            <dd>{details?.acctype || "-"}</dd>
+          </div>
+          <div>
+            <dt>Username</dt>
+            <dd>{details?.username || "-"}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {userGroups.map((g) => (
+        <section className="ad-group" key={g.title} aria-label={g.title}>
+          <h2>What would you like to do?</h2>
+          <div className="ad-tasks">
+            {g.items.map((item) => (
+              <NavLink key={item.to} to={item.to} className="ad-task">
+                <span className="ad-task-icon">
+                  <i className={item.icon} aria-hidden="true"></i>
+                </span>
+                <span className="ad-task-text">
+                  <strong>{item.label}</strong>
+                  <span>{item.text}</span>
+                </span>
+              </NavLink>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {details && (
+        <section className="ad-group" aria-label="Your details">
+          <h2>Your details</h2>
+          <div className="ad-panel ad-panel-wide">
+            <div className="ad-profile">
+              <div className="ad-profile-media">
+                <img
+                  className="ad-profile-photo"
+                  src={details.image}
+                  alt="Your photo"
+                />
+                <img
+                  className="ad-profile-sign"
+                  src={details.signature}
+                  alt="Your signature"
+                />
+              </div>
+              <dl className="ad-dl">
+                {profile.map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+                <div className="is-full">
+                  <dt>Address</dt>
+                  <dd>{details.add}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
+      )}
+    </UserLayout>
   );
 }

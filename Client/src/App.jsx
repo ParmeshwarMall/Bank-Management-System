@@ -14,6 +14,7 @@ import UserDashboard from "./Components/UserDashboard";
 import UserTransactionHistory from "./Components/UserTransactionHistory";
 import UserAccOpenForm from "./Components/UserAccOpenForm";
 import ForgotPassword from "./Components/ForgotPassword";
+import AdminUpdateDetails from "./Components/AdminUpdateDetails";
 import UpdateDetails from "./Components/UpdateDetails";
 import UserDetail from "./Components/UserDetail";
 import AllUsers from "./Components/AllUsers";
@@ -50,6 +51,10 @@ function App() {
             element={<TransactionHistory api={api} />}
           />
           <Route path="/detail" element={<UserDetail api={api} />} />
+          <Route
+            path="/admupdtdetail"
+            element={<AdminUpdateDetails api={api} />}
+          />
 
           <Route path="/allusers" element={<AllUsers api={api} />} />
           <Route
@@ -60,6 +65,7 @@ function App() {
 
         <Route element={<UserProtectedRoute api={api} />}>
           <Route path="/userdashboard" element={<UserDashboard api={api} />} />
+          <Route path="/updtdetail" element={<UpdateDetails api={api} />} />
           <Route
             path="/usertransaction"
             element={<UserTransactionHistory api={api} />}
@@ -73,7 +79,6 @@ function App() {
         <Route path="/about" element={<About />} />
         <Route path="/services" element={<Services />} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/updtdetail" element={<UpdateDetails api={api} />} />
       </Routes>
     </div>
   );
