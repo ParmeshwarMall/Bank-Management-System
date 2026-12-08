@@ -2,6 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import AdminLayout from "./AdminLayout";
 import { Field, TextInput, Notice } from "./AdminKit";
+import { apiMessage } from "./apiError";
 
 const empty = { ousername: "", nusername: "", email: "", contact: "", add: "" };
 
@@ -26,17 +27,10 @@ export default function AdminUpdateDetails(props) {
       const res = await axios.post(`${props.api}/admin/updateDetails`, user, {
         withCredentials: true,
       });
-      const text = String(res.data);
-      if (text === "Update details successfully") {
-        setResult({ kind: "success", text: "Details updated." });
-        setUser(empty);
-      } else if (text === "Invalid") {
-        setResult({ kind: "error", text: "No customer with that username." });
-      } else {
-        setResult({ kind: "error", text });
-      }
+      setResult({ kind: "success", text: res.data.message });
+      setUser(empty);
     } catch (err) {
-      setResult({ kind: "error", text: "Something went wrong. Please try again." });
+      setResult({ kind: "error", text: apiMessage(err) });
     } finally {
       setBusy(false);
     }

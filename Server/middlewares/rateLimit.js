@@ -6,7 +6,7 @@ const limiter = (windowMinutes, max, message) =>
     limit: max,
     standardHeaders: true,
     legacyHeaders: false,
-    handler: (req, res) => res.status(429).send(message),
+    handler: (req, res) => res.status(429).json({ message }),
   });
 
 // login, OTP check and password reset attempts

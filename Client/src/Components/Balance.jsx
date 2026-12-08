@@ -2,8 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import AdminLayout from "./AdminLayout";
 import { Field, TextInput, PasswordInput, Notice, rupees } from "./AdminKit";
-
-const PREFIX = "Your current amount is: ";
+import { apiMessage } from "./apiError";
 
 export default function Balance(props) {
   const [user, setUser] = useState({ username: "", password: "" });
@@ -21,14 +20,9 @@ export default function Balance(props) {
       const res = await axios.post(`${props.api}/admin/balance`, user, {
         withCredentials: true,
       });
-      const text = String(res.data);
-      setResult(
-        text.startsWith(PREFIX)
-          ? { balance: text.slice(PREFIX.length), username: user.username }
-          : { error: text }
-      );
+      setResult({ balance: res.data.balance, username: user.username });
     } catch (err) {
-      setResult({ error: "Something went wrong. Please try again." });
+      setResult({ error: apiMessage(err) });
     } finally {
       setBusy(false);
       setUser((prev) => ({ ...prev, password: "" }));

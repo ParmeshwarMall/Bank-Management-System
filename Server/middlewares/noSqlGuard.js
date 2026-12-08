@@ -9,7 +9,7 @@ const hasOperatorKey = (value) => {
 
 export const noSqlGuard = (req, res, next) => {
   if (hasOperatorKey(req.body)) {
-    return res.status(400).send("Invalid request");
+    return res.status(400).json({ message: "The request could not be read." });
   }
   next();
 };

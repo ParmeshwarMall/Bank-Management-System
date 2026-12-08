@@ -9,12 +9,14 @@ import { sendMail } from "../utils/mail.js";
 import { verifyOtp } from "../utils/otp.js";
 import { cookieOptions } from "../utils/cookies.js";
 import {
-  parseAmount,
+  requireAmount,
   logTransaction,
   creditUser,
   debitUser,
   transferFunds,
+  LOW_BALANCE,
 } from "../utils/money.js";
+import { HttpError } from "../utils/http.js";
 import { emailHistory } from "../utils/history.js";
 import { welcomeEmail } from "../utils/emails.js";
 import { updateProfile } from "../utils/profile.js";
@@ -52,7 +54,7 @@ export const login = async (req, res) => {
 
     return res.json({ message: "Login successful" });
   } else {
-    return res.json({ message: "Invalid credentials" });
+    return res.status(401).json({ message: "Invalid credentials" });
   }
 };
 
@@ -184,221 +186,130 @@ const createAccount = (isAdmin) => async (req, res) => {
 export const form = createAccount(true);
 export const register = createAccount(false);
 
+// Finds the customer and checks their password (staff act on the customer's behalf).
+// Throws 400 / 404 / 401 so the client can show what went wrong.
+const findCustomer = async (username, password) => {
+  if (!isText(username)) throw new HttpError(400, "Enter the customer's username.");
+  const user = await User.findOne({ username });
+  if (!user) throw new HttpError(404, "No customer with that username.");
+  if (password !== undefined) {
+    if (!isText(password)) throw new HttpError(400, "Enter the customer's password.");
+    if (!(await bcrypt.compare(password, user.password))) {
+      throw new HttpError(401, "Wrong password.");
+    }
+  }
+  return user;
+};
+
 export const balance = async (req, res) => {
   const { username, password } = req.body;
-  if (!isText(username) || !isText(password)) {
-    return res.send("Invalid Username");
-  }
-  try {
-    const user = await User.findOne({ username: username });
-    if (user) {
-      const isPassCrt = await bcrypt.compare(password, user.password);
-      if (isPassCrt) {
-        const amount = user.amount;
-        res.send("Your current amount is: " + amount.toString());
-      } else {
-        res.send("Invalid Password");
-      }
-    } else {
-      res.send("Invalid Username");
-    }
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("An error occurred. Please try again later.");
-  }
+  const user = await findCustomer(username, password);
+  res.json({
+    message: `Current balance of ${user.username}`,
+    balance: user.amount,
+  });
 };
 
 export const deposite = async (req, res) => {
   const { amount, username } = req.body;
-  if (!isText(username)) return res.send("InvalidU");
-  const value = parseAmount(amount);
-  if (value === null) return res.status(400).send("Invalid amount");
-  try {
-    const user = await creditUser(username, value);
-    if (user) {
-      await logTransaction(username, value, "Credit");
-      res.send(user.amount.toString());
-    } else {
-      res.send("InvalidU");
-    }
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("An error occurred. Please try again later.");
-  }
+  const value = requireAmount(amount);
+  if (!isText(username)) throw new HttpError(400, "Enter the customer's username.");
+
+  const user = await creditUser(username, value);
+  if (!user) throw new HttpError(404, "No customer with that username.");
+
+  await logTransaction(username, value, "Credit");
+  res.json({ message: "Deposit successful.", balance: user.amount });
 };
 
 export const withdraw = async (req, res) => {
   const { amount, username, password } = req.body;
-  if (!isText(username) || !isText(password)) {
-    return res.send("Invalid Username");
-  }
-  const value = parseAmount(amount);
-  if (value === null) return res.send("Invalid amount");
-  try {
-    const user = await User.findOne({ username: username });
-    if (user) {
-      const isPassCrt = await bcrypt.compare(password, user.password);
-      if (isPassCrt) {
-        const updated = await debitUser(username, value);
-        if (updated) {
-          await logTransaction(username, value, "Debit");
-          res.send(
-            "Withdraw Successfully. Your current amount is: " +
-              updated.amount.toString()
-          );
-        } else {
-          res.send("Your balance is less than withdraw amount");
-        }
-      } else {
-        res.send("Invalid Password");
-      }
-    } else {
-      res.send("Invalid Username");
-    }
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("An error occurred. Please try again later.");
-  }
+  const value = requireAmount(amount);
+  await findCustomer(username, password);
+
+  const updated = await debitUser(username, value);
+  if (!updated) throw new HttpError(422, LOW_BALANCE);
+
+  await logTransaction(username, value, "Debit");
+  res.json({ message: "Withdrawal successful.", balance: updated.amount });
 };
 
 export const transfer = async (req, res) => {
   const { senusername, password, recusername, amount } = req.body;
-  if (!isText(senusername) || !isText(password) || !isText(recusername)) {
-    return res.send("Invalid Username");
+  await findCustomer(senusername, password);
+  if (!isText(recusername)) {
+    throw new HttpError(400, "Enter the receiver's username.");
   }
-  try {
-    const sen = await User.findOne({ username: senusername });
-    if (!sen) return res.send("Invalid Username");
-
-    const isPassCrt = await bcrypt.compare(password, sen.password);
-    if (!isPassCrt) return res.send("Invalid Password");
-
-    res.send(await transferFunds(senusername, recusername, amount));
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("An error occurred. Please try again later.");
-  }
+  const sent = await transferFunds(senusername, recusername, amount);
+  res.json({
+    message: `Transferred Rs. ${sent} from ${senusername} to ${recusername}.`,
+    amount: sent,
+  });
 };
 
 export const deleteAccount = async (req, res) => {
   const { username, password } = req.body;
-  if (!isText(username) || !isText(password)) {
-    return res.send("Invalid Username");
-  }
-  try {
-    const user = await User.findOne({ username: username });
-    if (user) {
-      const isPassCrt = await bcrypt.compare(password, user.password);
-      if (isPassCrt) {
-        await user.deleteOne();
-        await Transaction.deleteMany({ username: username });
-        res.send("Account delete successfully");
-      } else {
-        res.send("Invalid Password");
-      }
-    } else {
-      res.send("Invalid Username");
-    }
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("An error occurred. Please try again later.");
-  }
+  const user = await findCustomer(username, password);
+
+  await user.deleteOne();
+  await Transaction.deleteMany({ username });
+  res.json({ message: `The account ${username} has been deleted.` });
 };
 
 export const transaction = async (req, res) => {
   const { username } = req.body;
-  if (!isText(username)) return res.send("InvalidU");
-  try {
-    const transaction = await Transaction.find({ username: username });
-    res.send(transaction);
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("An error occurred. Please try again later.");
-  }
+  await findCustomer(username);
+  const transactions = await Transaction.find({ username });
+  res.json({ transactions });
 };
 
 // Admin emails a customer's history to the address on that customer's account.
 export const emailTransaction = async (req, res) => {
   const { username } = req.body;
-  if (!isText(username)) return res.status(404).send("Invalid Username");
-  try {
-    const sent = await emailHistory(username);
-    if (!sent) return res.status(404).send("Invalid Username");
-    res.send("Email send successfully");
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("Failed to send email");
-  }
+  await findCustomer(username);
+  await emailHistory(username);
+  res.json({ message: "Statement sent to the customer's email." });
 };
 
 // Admin edits any customer's contact details or username.
 export const updateUserDetails = async (req, res) => {
   const { ousername } = req.body;
-  if (!isText(ousername)) return res.send("Invalid");
-  try {
-    const result = await updateProfile(ousername, req.body);
-    if (result.status === "invalid") return res.send("Invalid");
-    if (result.status === "exists") return res.send("Username already exists");
-    res.send("Update details successfully");
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("An error occurred. Please try again later.");
+  await findCustomer(ousername);
+
+  const result = await updateProfile(ousername, req.body);
+  if (result.status === "exists") {
+    throw new HttpError(409, "That username is already taken.");
   }
+  res.json({ message: "Details updated." });
 };
 
 export const userDetail = async (req, res) => {
   const { username, password } = req.body;
-  if (!isText(username) || !isText(password)) return res.send("InvalidU");
-  try {
-    const user = await User.findOne({ username: username });
-    if (user) {
-      const isPassCrt = await bcrypt.compare(password, user.password);
-      if (isPassCrt) {
-        const { password: _hash, ...safeUser } = user.toObject();
-        res.send(safeUser);
-      } else {
-        res.send("InvalidP");
-      }
-    } else {
-      res.send("InvalidU");
-    }
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("An error occurred. Please try again later.");
-  }
+  const user = await findCustomer(username, password);
+  const { password: _hash, ...safeUser } = user.toObject();
+  res.json({ user: safeUser });
 };
 
 export const allUsers = async (req, res) => {
-  try {
-    const users = await User.find().select("-password");
-    const totalTransactions = await Transaction.countDocuments();
-    res.json({
-      users,
-      totalUsers: users.length,
-      totalTransactions,
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "An error occurred" });
-  }
+  const users = await User.find().select("-password");
+  const totalTransactions = await Transaction.countDocuments();
+  res.json({
+    users,
+    totalUsers: users.length,
+    totalTransactions,
+  });
 };
 
 export const allTransactions = async (req, res) => {
-  try {
-    const transactions = await Transaction.find();
-    res.json(transactions);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "An error occurred" });
-  }
+  const transactions = await Transaction.find();
+  res.json({ transactions });
 };
 
 export const logout = async (req, res) => {
   res.clearCookie("adminToken", cookieOptions);
-
-  return res.json({ message: "Logout successful" });
+  res.json({ message: "Logout successful" });
 };
 
 export const adminAuth = async (req, res) => {
-  res.status(200).json({ message: "Authorized" });
+  res.json({ message: "Authorized" });
 };

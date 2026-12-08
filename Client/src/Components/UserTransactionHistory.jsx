@@ -4,6 +4,7 @@ import jsPDF from "jspdf";
 import "jspdf-autotable";
 import UserLayout from "./UserLayout";
 import { Notice, Pager, rupees } from "./AdminKit";
+import { apiMessage } from "./apiError";
 
 const PER_PAGE = 10;
 
@@ -54,12 +55,12 @@ export default function UserTransactionHistory(props) {
         {},
         { withCredentials: true }
       );
+      setMessage({ kind: "success", text: res.data.message });
+    } catch (err) {
       setMessage({
-        kind: "success",
-        text: `${res.data}. Check your registered email.`,
+        kind: "error",
+        text: apiMessage(err, "Could not send the email. Try again."),
       });
-    } catch {
-      setMessage({ kind: "error", text: "Could not send the email. Try again." });
     } finally {
       setEmailing(false);
     }

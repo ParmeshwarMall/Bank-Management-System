@@ -2,8 +2,8 @@ import { useState } from "react";
 import axios from "axios";
 import AdminLayout from "./AdminLayout";
 import { Field, TextInput, PasswordInput, Notice } from "./AdminKit";
+import { apiMessage } from "./apiError";
 
-const OK = "Money transfer successfully";
 const empty = { senusername: "", password: "", recusername: "", amount: "" };
 
 export default function AdminMoneyTransfer(props) {
@@ -22,17 +22,11 @@ export default function AdminMoneyTransfer(props) {
       const res = await axios.post(`${props.api}/admin/transfer`, user, {
         withCredentials: true,
       });
-      const text = String(res.data);
-      const ok = text === OK;
-      setResult({
-        kind: ok ? "success" : "error",
-        text: ok
-          ? `Transferred Rs. ${user.amount} from ${user.senusername} to ${user.recusername}.`
-          : text,
-      });
-      setUser(ok ? empty : { ...user, password: "" });
+      setResult({ kind: "success", text: res.data.message });
+      setUser(empty);
     } catch (err) {
-      setResult({ kind: "error", text: "Something went wrong. Please try again." });
+      setResult({ kind: "error", text: apiMessage(err) });
+      setUser((prev) => ({ ...prev, password: "" }));
     } finally {
       setBusy(false);
     }

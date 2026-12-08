@@ -2,8 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import AdminLayout from "./AdminLayout";
 import { Field, TextInput, PasswordInput, Notice, Dialog } from "./AdminKit";
-
-const OK = "Account delete successfully";
+import { apiMessage } from "./apiError";
 
 export default function DeleteAccount(props) {
   const [user, setUser] = useState({ username: "", password: "" });
@@ -28,15 +27,11 @@ export default function DeleteAccount(props) {
       const res = await axios.post(`${props.api}/admin/deleteAccount`, user, {
         withCredentials: true,
       });
-      const text = String(res.data);
-      const ok = text === OK;
-      setResult({
-        kind: ok ? "success" : "error",
-        text: ok ? `The account ${user.username} has been deleted.` : text,
-      });
-      setUser(ok ? { username: "", password: "" } : { ...user, password: "" });
+      setResult({ kind: "success", text: res.data.message });
+      setUser({ username: "", password: "" });
     } catch (err) {
-      setResult({ kind: "error", text: "Something went wrong. Please try again." });
+      setResult({ kind: "error", text: apiMessage(err) });
+      setUser((prev) => ({ ...prev, password: "" }));
     } finally {
       setBusy(false);
     }

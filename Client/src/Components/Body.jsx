@@ -6,6 +6,7 @@ import "aos/dist/aos.css";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "react-toastify";
 import ReCAPTCHA from "react-google-recaptcha";
+import { apiMessage } from "./apiError";
 
 import "../../public/CSS/Body.css";
 import "../../public/CSS/Home.css";
@@ -152,30 +153,20 @@ export default function Body(props) {
       position: "top-center",
     });
     try {
-      const res = await axios.post(`${props.api}/admin/login`, user, {
+      await axios.post(`${props.api}/admin/login`, user, {
         withCredentials: true,
       });
 
       toast.dismiss(toastId);
-
-      if (res.data.message === "Login successful") {
-        toast.success("Login Successfully", {
-          position: "top-center",
-          autoClose: 2000,
-        });
-
-        navigate("/admdashboard");
-      } else {
-        setAdminLog(false);
-        toast.error("Invalid Id or Password!", {
-          position: "top-center",
-          autoClose: 2000,
-        });
-      }
+      toast.success("Login Successfully", {
+        position: "top-center",
+        autoClose: 2000,
+      });
+      navigate("/admdashboard");
     } catch (e) {
       toast.dismiss(toastId);
       setAdminLog(false);
-      toast.error("Something went wrong!", {
+      toast.error(apiMessage(e), {
         position: "top-center",
         autoClose: 2000,
       });
@@ -190,29 +181,19 @@ export default function Body(props) {
     });
 
     try {
-      const res = await axios.post(`${props.api}/user/loginOTP`, user);
+      await axios.post(`${props.api}/user/loginOTP`, user);
 
-      if (res.data.message === "OTP sent successfully") {
-        setShowOtpPopup(true);
-        toast.update(toastId, {
-          render: "OTP sent successfully on your registered email id",
-          type: "success",
-          isLoading: false,
-          autoClose: 3000,
-        });
-      } else {
-        setUserLog(false);
-        toast.update(toastId, {
-          render: res.data || "Failed to send OTP",
-          type: "error",
-          isLoading: false,
-          autoClose: 2000,
-        });
-      }
+      setShowOtpPopup(true);
+      toast.update(toastId, {
+        render: "OTP sent successfully on your registered email id",
+        type: "success",
+        isLoading: false,
+        autoClose: 3000,
+      });
     } catch (err) {
       setUserLog(false);
       toast.update(toastId, {
-        render: "Something went wrong",
+        render: apiMessage(err),
         type: "error",
         isLoading: false,
         autoClose: 2000,
@@ -230,28 +211,22 @@ export default function Body(props) {
 
     try {
       // the OTP is verified on the server together with the password
-      const res = await axios.post(
+      await axios.post(
         `${props.api}/user/login`,
         { ...user, otp },
         { withCredentials: true }
       );
 
       toast.dismiss(toastId);
-      if (res.data === "exist") {
-        toast.success("Login Successfully", {
-          position: "top-center",
-          autoClose: 2000,
-        });
-        navigate("/userdashboard");
-      } else {
-        setUserLog(false);
-        toast.error(res.data, { position: "top-center" });
-      }
+      toast.success("Login Successfully", {
+        position: "top-center",
+        autoClose: 2000,
+      });
+      navigate("/userdashboard");
     } catch (err) {
       setUserLog(false);
       toast.dismiss(toastId);
-      toast.error(err.message, { position: "top-center", autoClose: 2000 });
-      console.log(err);
+      toast.error(apiMessage(err), { position: "top-center", autoClose: 3000 });
     }
   };
 

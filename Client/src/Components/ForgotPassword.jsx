@@ -4,6 +4,7 @@ import { NavLink } from "react-router-dom";
 import "../../public/CSS/AdminPages.css";
 import "../../public/CSS/Auth.css";
 import { Field, TextInput, PasswordInput, Notice } from "./AdminKit";
+import { apiMessage } from "./apiError";
 
 // Three steps: username -> emailed code -> new password.
 export default function ForgotPassword(props) {
@@ -21,7 +22,7 @@ export default function ForgotPassword(props) {
     try {
       await fn();
     } catch (err) {
-      setMessage({ kind: "error", text: "Something went wrong. Please try again." });
+      setMessage({ kind: "error", text: apiMessage(err) });
     } finally {
       setBusy(false);
     }
@@ -30,24 +31,14 @@ export default function ForgotPassword(props) {
   const sendCode = (e) => {
     e.preventDefault();
     run(async () => {
-      try {
-        await axios.post(`${props.api}/user/verifyUser`, {
-          username: user.username,
-        });
-        setStage("code");
-        setMessage({
-          kind: "success",
-          text: "We emailed a 6-digit code to the address on your account.",
-        });
-      } catch (err) {
-        if (err.response?.status === 404) {
-          setMessage({ kind: "error", text: "No account with that username." });
-        } else if (err.response?.status === 429) {
-          setMessage({ kind: "error", text: String(err.response.data) });
-        } else {
-          throw err;
-        }
-      }
+      await axios.post(`${props.api}/user/verifyUser`, {
+        username: user.username,
+      });
+      setStage("code");
+      setMessage({
+        kind: "success",
+        text: "We emailed a 6-digit code to the address on your account.",
+      });
     });
   };
 
@@ -70,13 +61,8 @@ export default function ForgotPassword(props) {
   const changePassword = (e) => {
     e.preventDefault();
     run(async () => {
-      const res = await axios.post(`${props.api}/user/passwordChange`, user);
-      const text = String(res.data);
-      if (text === "Password change successfully!") {
-        setStage("done");
-      } else {
-        setMessage({ kind: "error", text });
-      }
+      await axios.post(`${props.api}/user/passwordChange`, user);
+      setStage("done");
     });
   };
 

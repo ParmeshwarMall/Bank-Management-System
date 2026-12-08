@@ -5,6 +5,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { toast } from "react-toastify";
 import "../../public/CSS/AccountForm.css";
 import AdminLayout from "./AdminLayout";
+import { apiMessage } from "./apiError";
 
 const emptyUser = {
   name: "",
@@ -96,10 +97,7 @@ export default function AccountForm({ api, mode }) {
         autoClose: 3000,
       });
     } catch (error) {
-      const msg =
-        typeof error.response?.data === "string"
-          ? error.response.data
-          : "Something went wrong!";
+      const msg = apiMessage(error);
       toast.update(toastId, {
         render: msg,
         type: "error",

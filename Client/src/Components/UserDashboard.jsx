@@ -20,8 +20,8 @@ export default function Userdashboard(props) {
       const response = await axios.get(`${props.api}/user/detail`, {
         withCredentials: true,
       });
-      setDetails(response.data);
-      setUserDashboardData(response.data);
+      setDetails(response.data.user);
+      setUserDashboardData(response.data.user);
     } catch (error) {
       setFailed(true);
     } finally {

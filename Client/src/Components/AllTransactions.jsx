@@ -23,7 +23,7 @@ const AllTransactions = (props) => {
       });
       // newest first (dates are stored as YYYY-MM-DD and HH:MM:SS)
       setTransactions(
-        [...response.data].sort((a, b) =>
+        [...response.data.transactions].sort((a, b) =>
           `${b.transdate} ${b.transtime}`.localeCompare(
             `${a.transdate} ${a.transtime}`
           )

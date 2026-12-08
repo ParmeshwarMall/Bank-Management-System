@@ -2,6 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import AdminLayout from "./AdminLayout";
 import { Field, TextInput, Notice, rupees } from "./AdminKit";
+import { apiMessage } from "./apiError";
 
 export default function Deposite(props) {
   const [user, setUser] = useState({ amount: "", username: "" });
@@ -19,21 +20,13 @@ export default function Deposite(props) {
       const res = await axios.post(`${props.api}/admin/deposite`, user, {
         withCredentials: true,
       });
-      if (res.data === "InvalidU") {
-        setResult({ kind: "error", text: "No customer with that username." });
-      } else {
-        setResult({
-          kind: "success",
-          text: `Deposited ${rupees(user.amount)} to ${user.username}. New balance: ${rupees(res.data)}.`,
-        });
-        setUser({ amount: "", username: "" });
-      }
+      setResult({
+        kind: "success",
+        text: `Deposited ${rupees(user.amount)} to ${user.username}. New balance: ${rupees(res.data.balance)}.`,
+      });
+      setUser({ amount: "", username: "" });
     } catch (err) {
-      const text =
-        typeof err.response?.data === "string" && err.response.status === 400
-          ? err.response.data
-          : "Something went wrong. Please try again.";
-      setResult({ kind: "error", text });
+      setResult({ kind: "error", text: apiMessage(err) });
     } finally {
       setBusy(false);
     }

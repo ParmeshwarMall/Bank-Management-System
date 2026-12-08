@@ -3,6 +3,7 @@ import axios from "axios";
 import { useUserContext } from "../Context/UserContext";
 import UserLayout from "./UserLayout";
 import { Field, TextInput, Notice } from "./AdminKit";
+import { apiMessage } from "./apiError";
 
 // A customer edits their own details. Who they are comes from the login, not the form.
 export default function UpdateDetails(props) {
@@ -22,12 +23,13 @@ export default function UpdateDetails(props) {
     axios
       .get(`${props.api}/user/detail`, { withCredentials: true })
       .then((res) => {
-        setCurrent(res.data);
+        const u = res.data.user;
+        setCurrent(u);
         setUser({
-          nusername: res.data.username || "",
-          email: res.data.email || "",
-          contact: res.data.contact ? String(res.data.contact) : "",
-          add: res.data.add || "",
+          nusername: u.username || "",
+          email: u.email || "",
+          contact: u.contact ? String(u.contact) : "",
+          add: u.add || "",
         });
       })
       .catch(() => {});
@@ -44,18 +46,11 @@ export default function UpdateDetails(props) {
       const res = await axios.post(`${props.api}/user/updateDetails`, user, {
         withCredentials: true,
       });
-      const text = String(res.data);
-      if (text === "Update details successfully") {
-        setResult({ kind: "success", text: "Your details have been updated." });
-        setUserDashboardData(null); // dashboard reloads the new values
-        setCurrent((prev) => ({ ...prev, username: user.nusername }));
-      } else if (text === "Invalid") {
-        setResult({ kind: "error", text: "Your account could not be found." });
-      } else {
-        setResult({ kind: "error", text });
-      }
+      setResult({ kind: "success", text: res.data.message });
+      setUserDashboardData(null); // dashboard reloads the new values
+      setCurrent((prev) => ({ ...prev, username: user.nusername }));
     } catch (err) {
-      setResult({ kind: "error", text: "Something went wrong. Please try again." });
+      setResult({ kind: "error", text: apiMessage(err) });
     } finally {
       setBusy(false);
     }

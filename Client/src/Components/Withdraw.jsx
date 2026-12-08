@@ -9,8 +9,7 @@ import {
   Dialog,
   rupees,
 } from "./AdminKit";
-
-const OK = "Withdraw Successfully";
+import { apiMessage } from "./apiError";
 
 export default function Withdraw(props) {
   const [user, setUser] = useState({ amount: "", username: "", password: "" });
@@ -37,15 +36,9 @@ export default function Withdraw(props) {
       const res = await axios.post(`${props.api}/admin/userDetail`, user, {
         withCredentials: true,
       });
-      if (res.data === "InvalidU") {
-        setResult({ kind: "error", text: "No customer with that username." });
-      } else if (res.data === "InvalidP") {
-        setResult({ kind: "error", text: "Wrong password." });
-      } else {
-        setDetails(res.data);
-      }
+      setDetails(res.data.user);
     } catch (err) {
-      setResult({ kind: "error", text: "Something went wrong. Please try again." });
+      setResult({ kind: "error", text: apiMessage(err) });
     } finally {
       setChecking(false);
     }
@@ -59,15 +52,14 @@ export default function Withdraw(props) {
       const res = await axios.post(`${props.api}/admin/withdraw`, user, {
         withCredentials: true,
       });
-      const text = String(res.data);
-      setResult({ kind: text.startsWith(OK) ? "success" : "error", text });
-      if (text.startsWith(OK)) {
-        setUser({ amount: "", username: "", password: "" });
-      } else {
-        setUser((prev) => ({ ...prev, password: "" }));
-      }
+      setResult({
+        kind: "success",
+        text: `${res.data.message} New balance: ${rupees(res.data.balance)}.`,
+      });
+      setUser({ amount: "", username: "", password: "" });
     } catch (err) {
-      setResult({ kind: "error", text: "Something went wrong. Please try again." });
+      setResult({ kind: "error", text: apiMessage(err) });
+      setUser((prev) => ({ ...prev, password: "" }));
     } finally {
       setBusy(false);
     }

@@ -4,6 +4,7 @@ import jsPDF from "jspdf";
 import "jspdf-autotable";
 import AdminLayout from "./AdminLayout";
 import { Field, TextInput, Notice, Pager, rupees } from "./AdminKit";
+import { apiMessage } from "./apiError";
 
 const PER_PAGE = 10;
 
@@ -32,16 +33,12 @@ export default function TransactionHistory(props) {
         { username },
         { withCredentials: true }
       );
-      if (res.data === "InvalidU") {
-        setTransactions(null);
-        setMessage({ kind: "error", text: "No customer with that username." });
-      } else {
-        setTransactions(newestFirst(res.data));
-        setShownFor(username);
-        setPage(1);
-      }
+      setTransactions(newestFirst(res.data.transactions));
+      setShownFor(username);
+      setPage(1);
     } catch (err) {
-      setMessage({ kind: "error", text: "Something went wrong. Please try again." });
+      setTransactions(null);
+      setMessage({ kind: "error", text: apiMessage(err) });
     } finally {
       setBusy(false);
     }
@@ -56,9 +53,12 @@ export default function TransactionHistory(props) {
         { username: shownFor },
         { withCredentials: true }
       );
-      setMessage({ kind: "success", text: String(res.data) });
-    } catch {
-      setMessage({ kind: "error", text: "Failed to send the email." });
+      setMessage({ kind: "success", text: res.data.message });
+    } catch (err) {
+      setMessage({
+        kind: "error",
+        text: apiMessage(err, "Failed to send the email."),
+      });
     } finally {
       setEmailing(false);
     }

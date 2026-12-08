@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import cookieParser from "cookie-parser";
 import { v2 as cloudinary } from "cloudinary";
 import { noSqlGuard } from "./middlewares/noSqlGuard.js";
+import { notFound, errorHandler } from "./utils/http.js";
 const app = express();
 const port = process.env.PORT || 8000;
 
@@ -55,6 +56,10 @@ async function main() {
 
 app.use("/user", userRoutes);
 app.use("/admin", adminRoutes);
+
+// must come after the routes
+app.use(notFound);
+app.use(errorHandler);
 
 app.listen(port, () => {
   console.log(`Server start on port ${port}`);

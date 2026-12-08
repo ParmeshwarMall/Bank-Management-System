@@ -2,6 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import AdminLayout from "./AdminLayout";
 import { Field, TextInput, PasswordInput, Notice, rupees } from "./AdminKit";
+import { apiMessage } from "./apiError";
 
 export default function UserDetail(props) {
   const [user, setUser] = useState({ username: "", password: "" });
@@ -21,15 +22,9 @@ export default function UserDetail(props) {
       const res = await axios.post(`${props.api}/admin/userDetail`, user, {
         withCredentials: true,
       });
-      if (res.data === "InvalidU") {
-        setError("No customer with that username.");
-      } else if (res.data === "InvalidP") {
-        setError("Wrong password.");
-      } else {
-        setDetails(res.data);
-      }
+      setDetails(res.data.user);
     } catch (err) {
-      setError("Something went wrong. Please try again.");
+      setError(apiMessage(err));
     } finally {
       setBusy(false);
       setUser((prev) => ({ ...prev, password: "" }));
