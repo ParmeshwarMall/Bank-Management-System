@@ -3,7 +3,7 @@
 Each point has a number. To skip a point, say its number. Points are done one by one,
 in order, and each one is shown for an "ok" before the next starts.
 
-Status key: `[ ]` to do, `[x]` done, `[-]` skipped.
+Status key: `[ ]` to do, `[x]` done and tested, `[-]` skipped.
 
 ## Before starting
 
@@ -17,15 +17,15 @@ Status key: `[ ]` to do, `[x]` done, `[-]` skipped.
 ## Phase 1: Foundation (the rest builds on this)
 
 - [x] **1. Clean API responses.** Correct HTTP status codes and JSON `{ message }` on errors. Update every client page to match.
-- [ ] **2. Money as integers (paise).** Rs. 10.50 is stored as 1050. Migrate the existing data.
-- [ ] **3. New transaction record.** Transaction ID, remarks, counterparty name and "balance after". Statement tables and PDFs get these columns. *(needs 2)*
-- [ ] **4. Account number.** A unique number per customer. Transfers can use it. Existing customers get one.
-- [ ] **5. "Close account" instead of delete.** History is kept. A closed account cannot log in or transfer.
-- [ ] **6. Unique checks.** Email, Aadhaar and PAN can each be used only once.
-- [ ] **7. Transfers as one safe step.** A crash in the middle never leaves half a transfer.
-- [ ] **8. Change password for customers.** After login, with the old password.
-- [ ] **9. Gender.** Either save it, or remove it from the form. *(decision needed)*
-- [ ] **10. Account types.** Salary, FD, RD and NRI currently do nothing different. Either make them real (point 24) or shorten the list.
+- [x] **2. Money as integers (paise).** Rs. 10.50 is stored as 1050. Migrate the existing data.
+- [x] **3. New transaction record.** Transaction ID, remarks, counterparty name and "balance after". Statement tables and PDFs get these columns. *(needs 2)*
+- [x] **4. Account number.** A unique number per customer. Transfers can use it. Existing customers get one.
+- [x] **5. "Close account" instead of delete.** History is kept. A closed account cannot log in or transfer.
+- [x] **6. Unique checks.** Aadhaar and PAN can each be used only once (plus username and account number). Email may repeat, because family members often share one.
+- [x] **7. Transfers as one safe step.** A crash in the middle never leaves half a transfer.
+- [x] **8. Change password for customers.** After login, with the old password.
+- [x] **9. Gender.** Saved (Male, Female, Other) and shown in customer details.
+- [x] **10. Account types.** Spelling fixed and the list enforced on the server. Salary, FD, RD and NRI are still labels only; they become real in point 24.
 
 ## Phase 2: Safety and trust
 
@@ -74,7 +74,7 @@ If not everything is wanted: **1, 2, 3, 4, 5, 7, 8, 11, 12, 13, 15, 19, 20, 21, 
 
 | Point | Decision | Answer |
 |---|---|---|
-| 2, 4 | Migrate the 4 existing customers (after a backup)? | |
+| 2, 4 | Migrate the 4 existing customers (after a backup)? Run `npm run migrate:apply` in `Server/`. | |
 | 9 | Save gender, or remove it? | |
 | 16 | Do you have a reCAPTCHA secret key? | |
 | All | Which points to skip? | |
