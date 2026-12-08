@@ -5,12 +5,16 @@ import { useAdminContext } from "../Context/AdminContext";
 import AdminLayout from "./AdminLayout";
 import { adminGroups } from "./adminNav";
 import useCountUp from "./useCountUp";
+import { FlowChart, ColumnChart, RankBars } from "./Charts";
+import { rupees } from "./AdminKit";
 
 export default function AdminDashboard(props) {
   const { adminStats, setAdminStats } = useAdminContext();
   const [stats, setStats] = useState(adminStats);
   const [loading, setLoading] = useState(!adminStats);
   const [failed, setFailed] = useState(false);
+  const [charts, setCharts] = useState(null);
+  const [chartsFailed, setChartsFailed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -33,6 +37,13 @@ export default function AdminDashboard(props) {
       setLoading(false);
     }
   }, [props.api, setAdminStats]);
+
+  useEffect(() => {
+    axios
+      .get(`${props.api}/admin/analytics`, { withCredentials: true })
+      .then((res) => setCharts(res.data))
+      .catch(() => setChartsFailed(true));
+  }, [props.api]);
 
   useEffect(() => {
     // always refresh on arrival: new applications can come in at any time
@@ -114,6 +125,29 @@ export default function AdminDashboard(props) {
             <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </span>
         </NavLink>
+      </section>
+
+      <section className="ad-group" aria-label="Activity">
+        <h2>Activity</h2>
+        {chartsFailed && <p className="ad-hint">The charts could not be loaded.</p>}
+        {!charts && !chartsFailed && <p className="ad-count">Loading charts...</p>}
+        {charts && (
+          <div className="ad-chart-grid">
+            <div className="ad-panel is-wide">
+              <h3>Cash in and out, last 30 days</h3>
+              <p className="ad-panel-sub">Deposits and withdrawals at the bank. Transfers between customers are not counted.</p>
+              <FlowChart days={charts.flow} labelIn="Deposits" labelOut="Withdrawals" />
+            </div>
+            <div className="ad-panel">
+              <h3>New accounts per week</h3>
+              <ColumnChart items={charts.signups.map((w) => ({ label: w.weekEnding.slice(5), value: w.count }))} noun="new accounts" />
+            </div>
+            <div className="ad-panel">
+              <h3>Largest balances</h3>
+              <RankBars items={charts.top.map((t) => ({ key: t.username, label: t.name, value: t.balance }))} />
+            </div>
+          </div>
+        )}
       </section>
 
       {adminGroups.map((g) => (

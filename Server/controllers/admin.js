@@ -22,11 +22,14 @@ import { emailHistory } from "../utils/history.js";
 import { welcomeEmail } from "../utils/emails.js";
 import { updateProfile } from "../utils/profile.js";
 import { HttpError } from "../utils/http.js";
+import { alertEmailChanged } from "../utils/alerts.js";
 import { uniqueAccountNo } from "../utils/accountNumber.js";
 import { readAccountForm, assertNotInUse, uploadPhotos } from "../utils/accountForm.js";
 import { isText, requireText } from "../utils/validate.js";
 import { sendCustomerCode, requireCustomerCode, maskEmail } from "../utils/staffActions.js";
 import Application from "../models/applications.js";
+import Deposit from "../models/deposits.js";
+import Loan from "../models/loans.js";
 
 // Compares two strings without leaking timing information.
 const safeEqual = (a, b) => {
@@ -123,6 +126,16 @@ const customerCard = (user) => ({
   frozen: Boolean(user.frozen),
 });
 
+// An account that still holds a deposit cannot be closed: the money would be stranded.
+const assertNoActiveProducts = async (username) => {
+  if (await Deposit.exists({ username, status: "active" })) {
+    throw new HttpError(422, "This customer still has an active FD or RD. It must end or be closed first.");
+  }
+  if (await Loan.exists({ username, status: { $in: ["active", "pending"] } })) {
+    throw new HttpError(422, "This customer still has a running loan or a loan application. It must be repaid or decided first.");
+  }
+};
+
 export const balance = async (req, res) => {
   const user = await findCustomer(req.body.username);
   res.json({
@@ -165,6 +178,7 @@ export const requestCustomerOtp = async (req, res) => {
       break;
     }
     case "close":
+      await assertNoActiveProducts(username);
       if (user.amount > 0) {
         throw new HttpError(422, `Pay out the remaining balance of Rs. ${toRupees(user.amount)} (Withdraw) before closing the account.`);
       }
@@ -231,6 +245,7 @@ export const closeAccount = async (req, res) => {
   const user = await findCustomer(username);
 
   if (user.status === "closed") throw new HttpError(409, "This account is already closed.");
+  await assertNoActiveProducts(username);
   if (user.amount > 0) {
     throw new HttpError(
       422,
@@ -310,7 +325,8 @@ export const updateUserDetails = async (req, res) => {
   const { ousername, otp } = req.body;
   await findCustomer(ousername);
   await requireCustomerCode("update", { username: ousername }, otp);
-  await updateProfile(ousername, req.body);
+  const result = await updateProfile(ousername, req.body);
+  if (result.emailChanged) alertEmailChanged(result.user, result.emailChanged);
   res.json({ message: "Details updated." });
 };
 

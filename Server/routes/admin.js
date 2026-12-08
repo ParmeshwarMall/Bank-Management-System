@@ -25,6 +25,20 @@ import {
 } from "../controllers/admin.js";
 import { verifyEmail } from "../controllers/user.js";
 import {
+  adminRates,
+  saveRates,
+  interestPreview,
+  interestPost,
+  settleAllDue,
+  allDeposits,
+} from "../controllers/deposits.js";
+import { adminAnalytics } from "../controllers/analytics.js";
+import {
+  adminLoans,
+  approveLoanApplication,
+  rejectLoanApplication,
+} from "../controllers/loans.js";
+import {
   listApplications,
   approveApplication,
   rejectApplication,
@@ -54,6 +68,16 @@ router.post("/unfreezeAccount", adminMiddleware, unfreezeAccount);
 router.post("/unlockAccount", adminMiddleware, unlockAccount);
 router.post("/lookupReceiver", adminMiddleware, lookupReceiver);
 router.post("/requestCustomerOtp", adminMiddleware, staffOtpLimiter, requestCustomerOtp);
+router.get("/analytics", adminMiddleware, adminAnalytics);
+router.get("/loans", adminMiddleware, adminLoans);
+router.post("/loans/approve", adminMiddleware, approveLoanApplication);
+router.post("/loans/reject", adminMiddleware, rejectLoanApplication);
+router.get("/rates", adminMiddleware, adminRates);
+router.post("/rates", adminMiddleware, saveRates);
+router.post("/interest/preview", adminMiddleware, interestPreview);
+router.post("/interest/post", adminMiddleware, interestPost);
+router.post("/deposits/settle", adminMiddleware, settleAllDue);
+router.get("/deposits", adminMiddleware, allDeposits);
 router.get("/applications", adminMiddleware, listApplications);
 router.post("/applications/approve", adminMiddleware, approveApplication);
 router.post("/applications/reject", adminMiddleware, rejectApplication);

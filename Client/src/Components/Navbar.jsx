@@ -7,6 +7,7 @@ import "../../public/CSS/Navbar.css";
 const links = [
   { to: "/", label: "Home" },
   { to: "/about", label: "About us" },
+  { to: "/emi", label: "EMI calculator" },
   { to: "/services", label: "Services" },
   { to: "/contact", label: "Contact us" },
 ];

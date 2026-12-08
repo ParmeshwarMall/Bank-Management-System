@@ -65,6 +65,18 @@ export const adminGroups = [
         text: "Pay out money from an account.",
       },
       {
+        to: "/adminloans",
+        icon: "fa-solid fa-hand-holding-dollar",
+        label: "Loans",
+        text: "Review loan applications and see running loans.",
+      },
+      {
+        to: "/interest",
+        icon: "fa-solid fa-percent",
+        label: "Interest and deposits",
+        text: "Set rates, post savings interest, pay out FDs.",
+      },
+      {
         to: "/transfer",
         icon: "fa-solid fa-right-left",
         label: "Transfer",

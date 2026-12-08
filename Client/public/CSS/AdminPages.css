@@ -727,3 +727,264 @@
   color: var(--muted);
   cursor: not-allowed;
 }
+
+/* ---------- Deposits ---------- */
+.ad-two-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.ad-two-panels .ad-panel {
+  max-width: none;
+}
+
+.ad-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+
+.ad-select {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fbfcfe;
+  font-family: var(--font);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.ad-select:focus {
+  outline: none;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 4px rgba(47, 111, 237, 0.15);
+}
+
+.ad-quote {
+  margin: 0 !important;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #e8f5e6;
+  font-size: 14px !important;
+  line-height: 1.55;
+  color: #0e5f06 !important;
+}
+
+.ad-rates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 28px;
+  margin: 0 0 20px !important;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 15px;
+}
+
+.ad-rates strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--navy-900);
+}
+
+.ad-rates-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ad-ref {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #eef2fa;
+  font-family: "Courier New", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy-700);
+}
+
+.ad-deposit + .ad-deposit {
+  margin-top: 16px;
+}
+
+@media (max-width: 900px) {
+  .ad-two-panels,
+  .ad-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* side-by-side panels must line up (the stacked-panels rule would push the second one down) */
+.ad-two-panels .ad-panel + .ad-panel {
+  margin-top: 0;
+}
+
+/* ---------- Charts ---------- */
+.viz {
+  --viz-in: #257de0;
+  --viz-out: #f47230;
+  margin: 0;
+}
+
+.viz-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.viz-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.viz-axis {
+  font-family: var(--font);
+  font-size: 11px;
+  fill: var(--muted);
+}
+
+.viz-hit {
+  fill: transparent;
+}
+
+.viz-hit:hover {
+  fill: rgba(11, 31, 77, 0.05);
+}
+
+.viz-in {
+  fill: var(--viz-in);
+  background: var(--viz-in);
+}
+
+.viz-out {
+  fill: var(--viz-out);
+}
+
+.viz-line {
+  fill: none;
+  stroke: var(--viz-in);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.viz-dot {
+  fill: var(--viz-in);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.viz-legend {
+  display: flex;
+  gap: 20px;
+  margin: 0 0 8px !important;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.viz-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+}
+
+.viz-key.viz-in { background: var(--viz-in); }
+.viz-key.viz-out { background: var(--viz-out); }
+
+.viz-tip {
+  min-height: 22px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy-900);
+}
+
+.viz-tip-idle {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.viz-table {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.viz-table summary {
+  cursor: pointer;
+  color: var(--blue-500);
+  font-weight: 600;
+}
+
+.viz-rank {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.viz-rank li {
+  display: grid;
+  grid-template-columns: minmax(90px, 160px) 1fr auto;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.viz-rank-track {
+  height: 12px;
+  border-radius: 6px;
+  background: #eef2fa;
+  overflow: hidden;
+}
+
+.viz-rank-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 0 6px 6px 0;
+  background: var(--viz-in, #257de0);
+}
+
+.viz-rank-val {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.ad-chart-grid .ad-panel {
+  max-width: none;
+  margin-top: 0;
+}
+
+.ad-chart-grid .is-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .ad-chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ad-chart-grid .ad-panel h3 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--navy-900);
+}
+
+.ad-chart-grid .is-wide .viz-svg {
+  max-height: 260px;
+}

@@ -21,6 +21,7 @@ export const updateProfile = async (current, { nusername, email, contact, add })
     user.username = username;
   }
 
+  const oldEmail = user.email;
   if (isText(email)) user.email = requireEmail(email);
   if (contact) user.contact = requirePhone(contact);
   if (isText(add)) user.add = requireText(add, "an address", 200);
@@ -34,5 +35,11 @@ export const updateProfile = async (current, { nusername, email, contact, add })
     }
   });
 
-  return { renamed: rename, username: user.username };
+  return {
+    renamed: rename,
+    username: user.username,
+    // so the OLD address can be warned
+    emailChanged: oldEmail && oldEmail !== user.email ? { from: oldEmail, to: user.email } : null,
+    user,
+  };
 };

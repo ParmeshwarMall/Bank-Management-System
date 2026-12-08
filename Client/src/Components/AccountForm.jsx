@@ -26,13 +26,7 @@ const emptyUser = {
   add: "",
 };
 
-const accountTypes = [
-  "Savings account",
-  "Salary account",
-  "Fixed deposit account",
-  "Recurring deposit account",
-  "NRI account",
-];
+const accountTypes = ["Savings account", "Salary account", "NRI account"];
 
 const genders = ["Male", "Female", "Other"];
 

@@ -6,12 +6,15 @@ import UserLayout from "./UserLayout";
 import { userGroups } from "./userNav";
 import { Notice, rupees } from "./AdminKit";
 import useCountUp from "./useCountUp";
+import { FlowChart, BalanceLine } from "./Charts";
 
 export default function Userdashboard(props) {
   const { userDashboardData, setUserDashboardData } = useUserContext();
   const [details, setDetails] = useState(userDashboardData);
   const [loading, setLoading] = useState(!userDashboardData);
   const [failed, setFailed] = useState(false);
+  const [days, setDays] = useState(null);
+  const [chartFailed, setChartFailed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -33,6 +36,13 @@ export default function Userdashboard(props) {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    axios
+      .get(`${props.api}/user/analytics`, { withCredentials: true })
+      .then((res) => setDays(res.data.days))
+      .catch(() => setChartFailed(true));
+  }, [props.api]);
 
   const amount = details?.amount ?? 0;
   const counted = useCountUp(Math.round(amount));
@@ -107,6 +117,24 @@ export default function Userdashboard(props) {
             <dd>{details?.username || "-"}</dd>
           </div>
         </dl>
+      </section>
+
+      <section className="ad-group" aria-label="Your last 30 days">
+        <h2>Your last 30 days</h2>
+        {chartFailed && <p className="ad-hint">The charts could not be loaded.</p>}
+        {!days && !chartFailed && <p className="ad-count">Loading charts...</p>}
+        {days && (
+          <div className="ad-chart-grid">
+            <div className="ad-panel">
+              <h3>Money in and out</h3>
+              <FlowChart days={days} />
+            </div>
+            <div className="ad-panel">
+              <h3>Balance at the end of each day</h3>
+              <BalanceLine days={days} />
+            </div>
+          </div>
+        )}
       </section>
 
       {userGroups.map((g) => (

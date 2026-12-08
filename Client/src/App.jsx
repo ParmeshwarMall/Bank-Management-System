@@ -7,6 +7,11 @@ import Withdraw from "./Components/Withdraw";
 import AdminMoneyTransfer from "./Components/AdminMoneyTransfer";
 import CloseAccount from "./Components/CloseAccount";
 import Applications from "./Components/Applications";
+import Deposits from "./Components/Deposits";
+import Loans from "./Components/Loans";
+import LoansAdmin from "./Components/LoansAdmin";
+import EmiCalculator from "./Components/EmiCalculator";
+import InterestAdmin from "./Components/InterestAdmin";
 import FreezeAccount from "./Components/FreezeAccount";
 import ChangePassword from "./Components/ChangePassword";
 import About from "./Components/About";
@@ -30,7 +35,8 @@ import UserMoneyTransfer from "./Components/UserMoneyTransfer";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-const api = "http://localhost:8000";
+// Where the server runs. Set VITE_API_URL (for example in a .env file) for another address.
+const api = import.meta.env.VITE_API_URL || "http://localhost:8000";
 // const api="https://bank-backend-ffwv.onrender.com";
 
 function App() {
@@ -50,6 +56,8 @@ function App() {
           <Route path="/transfer" element={<AdminMoneyTransfer api={api} />} />
           <Route path="/close" element={<CloseAccount api={api} />} />
           <Route path="/freeze" element={<FreezeAccount api={api} />} />
+          <Route path="/interest" element={<InterestAdmin api={api} />} />
+          <Route path="/adminloans" element={<LoansAdmin api={api} />} />
           <Route path="/applications" element={<Applications api={api} />} />
           <Route
             path="/transaction"
@@ -71,6 +79,8 @@ function App() {
         <Route element={<UserProtectedRoute api={api} />}>
           <Route path="/userdashboard" element={<UserDashboard api={api} />} />
           <Route path="/updtdetail" element={<UpdateDetails api={api} />} />
+          <Route path="/deposits" element={<Deposits api={api} />} />
+          <Route path="/loans" element={<Loans api={api} />} />
           <Route
             path="/changepassword"
             element={<ChangePassword api={api} />}
@@ -86,6 +96,7 @@ function App() {
         </Route>
 
         <Route path="/about" element={<About />} />
+        <Route path="/emi" element={<EmiCalculator />} />
         <Route path="/services" element={<Services />} />
         <Route path="/contact" element={<Contact />} />
       </Routes>

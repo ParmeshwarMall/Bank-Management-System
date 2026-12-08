@@ -21,8 +21,14 @@ export const esc = (value) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
   );
 
-export const rupees = (n) =>
-  `Rs. ${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+// Whole rupees show without decimals; anything with paise always shows two (Rs. 2.50).
+export const rupees = (n) => {
+  const digits = Number(n) % 1 === 0 ? 0 : 2;
+  return `Rs. ${Number(n).toLocaleString("en-IN", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: 2,
+  })}`;
+};
 
 // Where the customer logs in (first allowed origin), or "" when it is not configured.
 export const loginUrl = () =>

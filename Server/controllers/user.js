@@ -9,6 +9,12 @@ import { transferFunds, receiverPreview, requireAmount, requireRemarks, toRupees
 import { emailHistory } from "../utils/history.js";
 import { updateProfile } from "../utils/profile.js";
 import { HttpError } from "../utils/http.js";
+import {
+  alertLogin,
+  alertLocked,
+  alertPasswordChanged,
+  alertEmailChanged,
+} from "../utils/alerts.js";
 import { requirePassword, requireEmail } from "../utils/validate.js";
 
 const isText = (v) => typeof v === "string" && v.length > 0;
@@ -46,6 +52,7 @@ const wrongPassword = async (user) => {
       { _id: user._id },
       { $set: { failedLogins: 0, lockUntil: new Date(Date.now() + LOCK_MINUTES * 60 * 1000) } }
     );
+    alertLocked(updated, LOCK_MINUTES);
     return new HttpError(423, `Too many wrong passwords. This account is locked for ${LOCK_MINUTES} minutes.`);
   }
   const left = MAX_WRONG_PASSWORDS - updated.failedLogins;
@@ -86,13 +93,14 @@ export const loginOTP = async (req, res) => {
 // Step 2 of login: password + the OTP that was emailed.
 export const login = async (req, res) => {
   const { username, userpassword, otp } = req.body;
-  await verifyCredentials(username, userpassword);
+  const user = await verifyCredentials(username, userpassword);
 
   if (!(await verifyOtp("login", username, otp))) {
     throw new HttpError(401, "Invalid or expired OTP");
   }
 
   setUserCookie(res, username);
+  alertLogin(user, { ip: req.ip, agent: req.get("user-agent") });
   res.json({ message: "Login successful" });
 };
 
@@ -144,6 +152,7 @@ export const updateDetails = async (req, res) => {
   const result = await updateProfile(req.user.username, req.body);
   // the token holds the old username, so issue a new one
   if (result.renamed) setUserCookie(res, result.username);
+  if (result.emailChanged) alertEmailChanged(result.user, result.emailChanged);
   res.json({ message: "Your details have been updated." });
 };
 
@@ -193,6 +202,7 @@ export const passwordChange = async (req, res) => {
   user.failedLogins = 0;
   user.lockUntil = undefined;
   await user.save();
+  alertPasswordChanged(user);
   res.json({ message: "Password changed." });
 };
 
@@ -215,6 +225,7 @@ export const changePassword = async (req, res) => {
 
   user.password = await bcrypt.hash(newPassword, 12);
   await user.save();
+  alertPasswordChanged(user);
   res.json({ message: "Your password has been changed." });
 };
 

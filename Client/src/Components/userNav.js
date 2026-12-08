@@ -10,6 +10,18 @@ export const userGroups = [
         text: "Transfer to another Bharat Bank account.",
       },
       {
+        to: "/loans",
+        icon: "fa-solid fa-hand-holding-dollar",
+        label: "Loans",
+        text: "Apply for a loan and pay your EMIs.",
+      },
+      {
+        to: "/deposits",
+        icon: "fa-solid fa-piggy-bank",
+        label: "Deposits",
+        text: "Open a fixed or recurring deposit and earn more.",
+      },
+      {
         to: "/usertransaction",
         icon: "fa-solid fa-receipt",
         label: "Transaction history",

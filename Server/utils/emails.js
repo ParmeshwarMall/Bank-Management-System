@@ -296,3 +296,128 @@ export const applicationRejectedEmail = ({ name, reason }) => {
   ].join("\n");
   return { subject: "About your Bharat Bank application", html, text };
 };
+
+// ---------- account alerts ----------
+
+// What a statement line says, in plain words (same wording as the statement tables).
+export const describeTransaction = (t) => {
+  if (t.type === "Transfer") {
+    return t.mode === "Credit" ? `Received from ${t.counterparty}` : `Sent to ${t.counterparty}`;
+  }
+  return t.type || t.mode;
+};
+
+// "Rs. 500 debited from your account": sent for every credit and debit.
+export const transactionAlertEmail = ({ name, accountNo, txn, balance }) => {
+  const credit = txn.mode === "Credit";
+  const end = String(accountNo ?? "").slice(-4);
+  const amount = rupees(txn.amount);
+  const verb = credit ? "credited to" : "debited from";
+  const when = `${txn.transdate} ${txn.transtime} (IST)`;
+
+  const rows = [
+    ["Amount", `${credit ? "+" : "-"}${amount}`],
+    ["What", describeTransaction(txn)],
+    ["When", when],
+    ["Reference", txn.txnId],
+    ...(txn.remarks ? [["Remarks", txn.remarks]] : []),
+    ["Balance now", rupees(balance)],
+  ];
+
+  const body =
+    heading(
+      `${amount} ${verb} your account`,
+      `Hello ${esc(name)}, your account ending <strong>${esc(end)}</strong> was ${credit ? "credited" : "debited"}.`
+    ) +
+    block(
+      `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:2px solid ${colors.navy};">
+        ${rows.map(([l, v]) => detailRow(l, v)).join("")}
+      </table>`,
+      "20px 32px 8px 32px"
+    ) +
+    block(
+      `<p style="margin:0;font-size:14px;line-height:1.6;color:${colors.muted};">Do you not recognise this? Write to <a href="mailto:${supportEmail}" style="color:#2f6fed;text-decoration:none;">${supportEmail}</a> straight away.</p>`,
+      "16px 32px 0 32px"
+    );
+
+  const html = emailShell({
+    title: `${amount} ${verb} your account`,
+    preview: `${amount} ${verb} your account ending ${end}. Balance ${rupees(balance)}.`,
+    body,
+  });
+  const text = [
+    `${amount} ${verb} your account ending ${end}`,
+    ...rows.map(([l, v]) => `${l}: ${v}`),
+    "",
+    `Do you not recognise this? Write to ${supportEmail} straight away.`,
+  ].join("\n");
+  return { subject: `${amount} ${verb} your account ending ${end}`, html, text };
+};
+
+// Login, password change, email change, lock: things that should never happen without the owner knowing.
+export const securityAlertEmail = ({ name, title, intro, rows = [], advice }) => {
+  const body =
+    heading(title, esc(intro)) +
+    (rows.length
+      ? block(
+          `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:2px solid ${colors.navy};">
+            ${rows.map(([l, v]) => detailRow(l, v)).join("")}
+          </table>`,
+          "20px 32px 8px 32px"
+        )
+      : "") +
+    block(
+      `<p style="margin:0;padding:12px 14px;background:#fff6ea;border-left:4px solid ${colors.saffron};font-size:14px;line-height:1.55;color:${colors.ink};">${esc(advice)}</p>`,
+      "16px 32px 0 32px"
+    );
+  const html = emailShell({ title, preview: intro, body });
+  const text = [
+    `Hello ${name},`,
+    "",
+    title,
+    intro,
+    ...rows.map(([l, v]) => `${l}: ${v}`),
+    "",
+    advice,
+    `Questions? Write to ${supportEmail}.`,
+  ].join("\n");
+  return { subject: title, html, text };
+};
+
+// ---------- loan decision emails ----------
+
+export const loanApprovedEmail = ({ name, ref, typeLabel, principal, emi, months, rate, firstDue }) => {
+  const rows = [
+    ["Loan", `${typeLabel} (${ref})`],
+    ["Amount paid into your account", rupees(principal)],
+    ["Interest rate", `${rate}% a year`],
+    ["Monthly EMI", rupees(emi)],
+    ["Term", `${months} months`],
+    ["First EMI due", firstDue],
+  ];
+  const body =
+    heading(`Your loan is approved, ${name}`, `The money has been added to your account. Here is how it is repaid.`) +
+    block(
+      `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:2px solid ${colors.navy};">
+        ${rows.map(([l, v]) => detailRow(l, v)).join("")}
+      </table>`,
+      "20px 32px 8px 32px"
+    ) +
+    note("Pay each EMI from the Loans page in your account. You can pay off the whole loan early at no extra charge.");
+  const html = emailShell({ title: "Your loan is approved", preview: `${rupees(principal)} was added to your account.`, body });
+  const text = [`Your loan is approved, ${name}`, "", ...rows.map(([l, v]) => `${l}: ${v}`), "", "Pay each EMI from the Loans page. You can pay off early at no extra charge.", `Questions? Write to ${supportEmail}.`].join("\n");
+  return { subject: "Your Bharat Bank loan is approved", html, text };
+};
+
+export const loanRejectedEmail = ({ name, ref, typeLabel, reason }) => {
+  const body =
+    heading(`About your loan application, ${name}`, `We could not approve your ${esc(typeLabel.toLowerCase())} application (${esc(ref)}) this time.`) +
+    block(
+      `<p style="margin:0;padding:12px 14px;background:#fdecea;border-left:4px solid ${colors.red};font-size:15px;line-height:1.55;color:${colors.ink};"><strong>Reason:</strong> ${esc(reason)}</p>`,
+      "16px 32px 8px 32px"
+    ) +
+    note(`You are welcome to apply again. If you think this is a mistake, write to <a href="mailto:${supportEmail}" style="color:#2f6fed;text-decoration:none;">${supportEmail}</a>.`);
+  const html = emailShell({ title: "About your loan application", preview: "We could not approve your loan application.", body });
+  const text = [`About your loan application, ${name}`, "", `We could not approve your ${typeLabel.toLowerCase()} application (${ref}) this time.`, `Reason: ${reason}`, "", `Questions? Write to ${supportEmail}.`].join("\n");
+  return { subject: "About your Bharat Bank loan application", html, text };
+};

@@ -4,6 +4,7 @@ import Transaction from "../models/transactions.js";
 import { HttpError } from "./http.js";
 import { runAtomic } from "./db.js";
 import { isAccountNo } from "./accountNumber.js";
+import { alertTransaction } from "./alerts.js";
 
 // Money in the database is whole paise. These two convert at the edges.
 export const toRupees = (paise) => paise / 100;
@@ -68,50 +69,56 @@ const accountProblem = async (username, session, { debit = false } = {}) => {
   return null;
 };
 
-// Adds money to an account (a deposit, or an account's opening balance).
-// Returns the updated user (balance in paise).
-export const depositFunds = async (username, paise, { remarks = "", type = "Deposit" } = {}) =>
-  runAtomic(async (session) => {
-    const user = await User.findOneAndUpdate(
-      { username, status: "active" },
-      { $inc: { amount: paise } },
-      { new: true, session }
+// Inside a transaction: adds money to (Credit) or takes money out of (Debit) one
+// account and writes its statement line. Debits only go through for an active,
+// unfrozen account with enough balance. Used by deposits, withdrawals and the
+// bank's own postings (interest, FD, RD, loans). Returns { user, txn }.
+export const postToAccount = async (session, { username, paise, mode, type, remarks = "", counterparty, period }) => {
+  const debit = mode === "Debit";
+  const user = await User.findOneAndUpdate(
+    debit
+      ? { username, status: "active", frozen: { $ne: true }, amount: { $gte: paise } }
+      : { username, status: "active" },
+    { $inc: { amount: debit ? -paise : paise } },
+    { new: true, session }
+  );
+  if (!user) {
+    throw (
+      (await accountProblem(username, session, { debit })) ??
+      (debit ? new HttpError(422, LOW_BALANCE) : new HttpError(404, "No customer with that username."))
     );
-    if (!user) throw (await accountProblem(username, session)) ?? new HttpError(404, "No customer with that username.");
+  }
 
-    await addTransaction(session, {
-      username,
-      amount: paise,
-      mode: "Credit",
-      type,
-      remarks,
-      balanceAfter: user.amount,
-    });
-    return user;
+  const [txn] = await addTransaction(session, {
+    username,
+    amount: paise,
+    mode,
+    type,
+    remarks,
+    counterparty,
+    period,
+    balanceAfter: user.amount,
   });
+  return { user, txn };
+};
+
+// Adds money to an account (a deposit). Returns the updated user (balance in paise).
+export const depositFunds = async (username, paise, { remarks = "", type = "Deposit" } = {}) => {
+  const { user, txn } = await runAtomic((session) =>
+    postToAccount(session, { username, paise, mode: "Credit", type, remarks })
+  );
+  alertTransaction(user, txn); // after the commit, in the background
+  return user;
+};
 
 // Takes money out of an account, only if the balance is enough.
-export const withdrawFunds = async (username, paise, { remarks = "" } = {}) =>
-  runAtomic(async (session) => {
-    const user = await User.findOneAndUpdate(
-      { username, status: "active", frozen: { $ne: true }, amount: { $gte: paise } },
-      { $inc: { amount: -paise } },
-      { new: true, session }
-    );
-    if (!user) {
-      throw (await accountProblem(username, session, { debit: true })) ?? new HttpError(422, LOW_BALANCE);
-    }
-
-    await addTransaction(session, {
-      username,
-      amount: paise,
-      mode: "Debit",
-      type: "Withdrawal",
-      remarks,
-      balanceAfter: user.amount,
-    });
-    return user;
-  });
+export const withdrawFunds = async (username, paise, { remarks = "" } = {}) => {
+  const { user, txn } = await runAtomic((session) =>
+    postToAccount(session, { username, paise, mode: "Debit", type: "Withdrawal", remarks })
+  );
+  alertTransaction(user, txn);
+  return user;
+};
 
 // The receiver can be given as a username or as a 12-digit account number.
 const findReceiver = async (identifier) => {
@@ -137,7 +144,7 @@ export const transferFunds = async (from, identifier, paise, remarks = "") => {
     throw new HttpError(422, "The receiving account is closed.");
   }
 
-  await runAtomic(async (session) => {
+  const done = await runAtomic(async (session) => {
     const sender = await User.findOneAndUpdate(
       { username: from, status: "active", frozen: { $ne: true }, amount: { $gte: paise } },
       { $inc: { amount: -paise } },
@@ -154,7 +161,7 @@ export const transferFunds = async (from, identifier, paise, remarks = "") => {
     );
     if (!credited) throw new HttpError(422, "The receiving account is closed.");
 
-    await addTransaction(session, {
+    const [debitTxn] = await addTransaction(session, {
       username: from,
       amount: paise,
       mode: "Debit",
@@ -163,7 +170,7 @@ export const transferFunds = async (from, identifier, paise, remarks = "") => {
       remarks,
       balanceAfter: sender.amount,
     });
-    await addTransaction(session, {
+    const [creditTxn] = await addTransaction(session, {
       username: receiver.username,
       amount: paise,
       mode: "Credit",
@@ -172,8 +179,11 @@ export const transferFunds = async (from, identifier, paise, remarks = "") => {
       remarks,
       balanceAfter: credited.amount,
     });
+    return { sender, credited, debitTxn, creditTxn };
   });
 
+  alertTransaction(done.sender, done.debitTxn);
+  alertTransaction(done.credited, done.creditTxn);
   return { amount: paise, to: receiver.username };
 };
 

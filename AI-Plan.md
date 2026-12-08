@@ -39,18 +39,18 @@ Status key: `[ ]` to do, `[x]` done and tested, `[-]` skipped.
 - [ ] **18. Transfer PIN and daily transfer limit.** A separate 4 or 6 digit PIN. *(needs 3)*
 - [ ] **19. Saved payees (beneficiaries).** *(needs 4)*
 - [x] **20. Show the receiver's name before sending,** with a confirm step. *(needs 4)*
-- [ ] **21. Email alerts.** On every debit and credit, new login, and password or email change.
+- [x] **21. Email alerts.** On every debit and credit, new login, and password or email change.
 - [ ] **22. OTP check when changing email.**
 - [x] **23. Freeze and unfreeze an account** (admin). A frozen account cannot send or pay out money.
 
 ## Phase 3: Banking features
 
-- [ ] **24. Interest, FD and RD.** Monthly interest on savings with an admin-set rate, and fixed and recurring deposits with maturity. *(needs 3)*
-- [ ] **25. EMI calculator.** A page where you enter loan amount, rate and years. Runs in the browser.
-- [ ] **26. Loan module.** Customer applies, admin approves or rejects, EMI schedule is shown. *(25 first is nicer)*
+- [x] **24. Interest, FD and RD.** Monthly interest on savings with an admin-set rate, and fixed and recurring deposits with maturity. *(needs 3)*
+- [x] **25. EMI calculator.** A page where you enter loan amount, rate and years. Runs in the browser.
+- [x] **26. Loan module.** Customer applies, admin approves or rejects, EMI schedule is shown. *(25 first is nicer)*
 - [ ] **27. Statement filters.** Date range and Credit/Debit, plus a bank header on the PDF. *(needs 3)*
-- [ ] **28. Admin dashboard charts.** Daily deposits and withdrawals, new accounts per week, top balances. Needs the Recharts library.
-- [ ] **29. Small spending chart on the customer dashboard** for the last 30 days. *(needs 3)*
+- [x] **28. Admin dashboard charts.** Daily deposits and withdrawals, new accounts per week, top balances. Built with plain SVG, no library.
+- [x] **29. Small spending chart on the customer dashboard** for the last 30 days. *(needs 3)*
 - [ ] **30. Contact form saved in the database.** Complaints or tickets that admin can see and update.
 - [ ] **31. Hindi / English switch.**
 

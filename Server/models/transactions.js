@@ -14,8 +14,24 @@ const transactionSchema = new mongoose.Schema(
     mode: { type: String, enum: ["Credit", "Debit"] },
     type: {
       type: String,
-      enum: ["Opening deposit", "Deposit", "Withdrawal", "Transfer"],
+      enum: [
+        "Opening deposit",
+        "Deposit",
+        "Withdrawal",
+        "Transfer",
+        "Interest",
+        "FD opened",
+        "FD matured",
+        "FD closed early",
+        "RD installment",
+        "RD matured",
+        "RD closed early",
+        "Loan disbursed",
+        "Loan EMI",
+        "Loan payoff",
+      ],
     },
+    period: String, // "2026-11" on an Interest line: one interest credit per account per month
     counterparty: String, // the other account's username, for transfers
     remarks: { type: String, maxlength: 100 },
     balanceAfter: intPaise, // balance right after this transaction (null on very old rows)
@@ -27,6 +43,11 @@ const transactionSchema = new mongoose.Schema(
 
 transactionSchema.index({ txnId: 1 }, { unique: true, sparse: true });
 transactionSchema.index({ username: 1, createdAt: -1 });
+// Interest can be posted only once per account per month, even if the button is pressed twice.
+transactionSchema.index(
+  { username: 1, period: 1 },
+  { unique: true, partialFilterExpression: { period: { $type: "string" } } }
+);
 
 transactionSchema.set("autoIndex", false);
 
