@@ -1,17 +1,14 @@
 import { useState } from "react";
 import axios from "axios";
 import AdminLayout from "./AdminLayout";
-import { Field, TextInput, PasswordInput, Notice, rupees } from "./AdminKit";
+import { Field, TextInput, Notice, rupees } from "./AdminKit";
 import { apiMessage } from "./apiError";
 
 export default function UserDetail(props) {
-  const [user, setUser] = useState({ username: "", password: "" });
+  const [username, setUsername] = useState("");
   const [details, setDetails] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-
-  const handleInputs = (e) =>
-    setUser((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   const submit = async (event) => {
     event.preventDefault();
@@ -19,15 +16,16 @@ export default function UserDetail(props) {
     setError("");
     setDetails(null);
     try {
-      const res = await axios.post(`${props.api}/admin/userDetail`, user, {
-        withCredentials: true,
-      });
+      const res = await axios.post(
+        `${props.api}/admin/userDetail`,
+        { username },
+        { withCredentials: true }
+      );
       setDetails(res.data.user);
     } catch (err) {
       setError(apiMessage(err));
     } finally {
       setBusy(false);
-      setUser((prev) => ({ ...prev, password: "" }));
     }
   };
 
@@ -51,7 +49,7 @@ export default function UserDetail(props) {
     <AdminLayout
       api={props.api}
       title="Customer details"
-      subtitle="Enter the customer's username and password to view their profile."
+      subtitle="Enter the customer's username to view their profile. Compare the photo and signature with their ID."
     >
       <form className="ad-panel" onSubmit={submit}>
         <div className="ad-form">
@@ -59,16 +57,8 @@ export default function UserDetail(props) {
             <TextInput
               id="ud-username"
               name="username"
-              value={user.username}
-              onChange={handleInputs}
-            />
-          </Field>
-          <Field label="Customer password" htmlFor="ud-password">
-            <PasswordInput
-              id="ud-password"
-              name="password"
-              value={user.password}
-              onChange={handleInputs}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
             />
           </Field>
           <div className="ad-actions">

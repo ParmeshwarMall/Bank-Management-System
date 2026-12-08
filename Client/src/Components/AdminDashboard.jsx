@@ -19,10 +19,11 @@ export default function AdminDashboard(props) {
       const response = await axios.get(`${props.api}/admin/allUsers`, {
         withCredentials: true,
       });
-      const { totalUsers, totalTransactions } = response.data;
+      const { totalUsers, totalTransactions, pendingApplications } = response.data;
       const data = {
         currUsers: totalUsers,
         totalTransaction: totalTransactions,
+        pendingApps: pendingApplications,
       };
       setStats(data);
       setAdminStats(data);
@@ -34,13 +35,14 @@ export default function AdminDashboard(props) {
   }, [props.api, setAdminStats]);
 
   useEffect(() => {
-    if (!adminStats) load();
-    // load once on mount; the cached value is reused when coming back
+    // always refresh on arrival: new applications can come in at any time
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const customers = useCountUp(stats?.currUsers ?? 0);
   const transactions = useCountUp(stats?.totalTransaction ?? 0);
+  const applications = useCountUp(stats?.pendingApps ?? 0);
   const shown = (n) => (stats ? n.toLocaleString("en-IN") : "-");
 
   return (
@@ -96,6 +98,19 @@ export default function AdminDashboard(props) {
           </span>
           <span className="ad-stat-link">
             View all
+            <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </span>
+        </NavLink>
+        <NavLink to="/applications" className="ad-stat">
+          <span className="ad-stat-icon">
+            <i className="fa-solid fa-clipboard-check" aria-hidden="true"></i>
+          </span>
+          <span className="ad-stat-body">
+            <span className="ad-stat-label">Applications waiting</span>
+            <span className="ad-stat-value">{shown(applications)}</span>
+          </span>
+          <span className="ad-stat-link">
+            Review
             <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </span>
         </NavLink>

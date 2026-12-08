@@ -6,6 +6,8 @@ import Deposite from "./Components/Deposite";
 import Withdraw from "./Components/Withdraw";
 import AdminMoneyTransfer from "./Components/AdminMoneyTransfer";
 import CloseAccount from "./Components/CloseAccount";
+import Applications from "./Components/Applications";
+import FreezeAccount from "./Components/FreezeAccount";
 import ChangePassword from "./Components/ChangePassword";
 import About from "./Components/About";
 import Services from "./Components/Services";
@@ -47,6 +49,8 @@ function App() {
           <Route path="/withdraw" element={<Withdraw api={api} />} />
           <Route path="/transfer" element={<AdminMoneyTransfer api={api} />} />
           <Route path="/close" element={<CloseAccount api={api} />} />
+          <Route path="/freeze" element={<FreezeAccount api={api} />} />
+          <Route path="/applications" element={<Applications api={api} />} />
           <Route
             path="/transaction"
             element={<TransactionHistory api={api} />}

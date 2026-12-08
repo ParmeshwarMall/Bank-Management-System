@@ -123,5 +123,11 @@ export function Dialog({ title, onClose, children }) {
   );
 }
 
-export const rupees = (n) =>
-  `Rs. ${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+// Whole rupees show without decimals; anything with paise always shows two (Rs. 2.50).
+export const rupees = (n) => {
+  const digits = Number(n) % 1 === 0 ? 0 : 2;
+  return `Rs. ${Number(n).toLocaleString("en-IN", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: 2,
+  })}`;
+};

@@ -5,6 +5,9 @@ import { Notice, Pager, rupees } from "./AdminKit";
 
 const PER_PAGE = 10;
 
+// A customer is locked out after too many wrong passwords, until lockUntil passes.
+const isLocked = (user) => user.lockUntil && new Date(user.lockUntil) > new Date();
+
 const AllUsers = (props) => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -32,6 +35,15 @@ const AllUsers = (props) => {
   useEffect(() => {
     load();
   }, [load]);
+
+  const unlock = async (username) => {
+    try {
+      await axios.post(`${props.api}/admin/unlockAccount`, { username }, { withCredentials: true });
+      await load();
+    } catch (err) {
+      setError(true);
+    }
+  };
 
   const onSearch = (e) => {
     setSearchTerm(e.target.value);
@@ -121,6 +133,14 @@ const AllUsers = (props) => {
                           >
                             {user.status === "closed" ? "Closed" : "Active"}
                           </span>
+                          {user.frozen && (
+                            <span className="ad-badge is-warn" title={user.frozenReason}>
+                              Frozen
+                            </span>
+                          )}
+                          {isLocked(user) && (
+                            <span className="ad-badge is-warn">Locked</span>
+                          )}
                         </td>
                         <td>
                           <button
@@ -135,6 +155,15 @@ const AllUsers = (props) => {
                           >
                             {expandedUserId === user._id ? "Hide" : "Details"}
                           </button>
+                          {isLocked(user) && (
+                            <button
+                              type="button"
+                              className="ad-link-btn"
+                              onClick={() => unlock(user.username)}
+                            >
+                              Unlock
+                            </button>
+                          )}
                         </td>
                       </tr>
                       {expandedUserId === user._id && (

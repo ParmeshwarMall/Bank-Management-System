@@ -1,12 +1,16 @@
 import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import UserLayout from "./UserLayout";
+import ConfirmTransfer from "./ConfirmTransfer";
 import { Field, TextInput, Notice, rupees } from "./AdminKit";
 import { apiMessage } from "./apiError";
 
+const empty = { recusername: "", amount: "", remarks: "" };
+
 const UserMoneyTransfer = (props) => {
-  const [user, setUser] = useState({ recusername: "", amount: "", remarks: "" });
+  const [user, setUser] = useState(empty);
   const [balance, setBalance] = useState(null);
+  const [receiver, setReceiver] = useState(null); // set while the confirm step is open
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // { kind, text }
 
@@ -28,20 +32,39 @@ const UserMoneyTransfer = (props) => {
   const handleInputs = (e) =>
     setUser((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
-  const submit = async (e) => {
+  // Step 1: find out who the receiver is and ask the customer to confirm.
+  const check = async (e) => {
     e.preventDefault();
     setBusy(true);
     setResult(null);
+    try {
+      const res = await axios.post(
+        `${props.api}/user/lookupReceiver`,
+        { recusername: user.recusername },
+        { withCredentials: true }
+      );
+      setReceiver(res.data.receiver);
+    } catch (err) {
+      setResult({ kind: "error", text: apiMessage(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Step 2: the customer confirmed, send the money.
+  const send = async () => {
+    setBusy(true);
     try {
       const res = await axios.post(`${props.api}/user/transfer`, user, {
         withCredentials: true,
       });
       setResult({ kind: "success", text: res.data.message });
-      setUser({ recusername: "", amount: "", remarks: "" });
+      setUser(empty);
       loadBalance();
     } catch (err) {
       setResult({ kind: "error", text: apiMessage(err) });
     } finally {
+      setReceiver(null);
       setBusy(false);
     }
   };
@@ -50,9 +73,9 @@ const UserMoneyTransfer = (props) => {
     <UserLayout
       api={props.api}
       title="Send money"
-      subtitle="Transfer to another Bharat Bank account using their username."
+      subtitle="Transfer to another Bharat Bank account. You will see who it goes to before it is sent."
     >
-      <form className="ad-panel" onSubmit={submit}>
+      <form className="ad-panel" onSubmit={check}>
         <div className="ad-form">
           <Field label="Receiver's account number or username" htmlFor="um-receiver">
             <TextInput
@@ -89,17 +112,24 @@ const UserMoneyTransfer = (props) => {
             />
           </Field>
           <div className="ad-actions">
-            <button
-              type="submit"
-              className="ad-btn ad-btn-primary"
-              disabled={busy}
-            >
-              {busy ? "Sending..." : "Send money"}
+            <button type="submit" className="ad-btn ad-btn-primary" disabled={busy}>
+              {busy && !receiver ? "Checking..." : "Continue"}
             </button>
           </div>
         </div>
       </form>
       {result && <Notice kind={result.kind}>{result.text}</Notice>}
+
+      {receiver && (
+        <ConfirmTransfer
+          receiver={receiver}
+          amount={user.amount}
+          remarks={user.remarks}
+          busy={busy}
+          onConfirm={send}
+          onCancel={() => setReceiver(null)}
+        />
+      )}
     </UserLayout>
   );
 };

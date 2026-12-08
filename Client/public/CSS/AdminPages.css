@@ -586,3 +586,144 @@
   font-weight: 700;
   color: #8f1d14;
 }
+
+/* ---------- Applications, freeze, confirm ---------- */
+.ad-badge.is-warn {
+  margin-left: 6px;
+  background: #fff3dc;
+  color: #8a5300;
+}
+
+.ad-wrap-cell {
+  white-space: normal !important;
+  min-width: 200px;
+}
+
+.ad-section-title {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.ad-app + .ad-app {
+  margin-top: 20px;
+}
+
+.ad-app-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+
+.ad-app-head h2 {
+  margin: 0;
+}
+
+.ad-app-head .ad-panel-sub {
+  margin: 4px 0 0;
+}
+
+.ad-confirm {
+  margin-bottom: 8px;
+}
+
+.ad-confirm .ad-confirm-amount {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.ad-confirm-note {
+  margin: 12px 0 0 !important;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff6ea;
+  font-size: 13px !important;
+  color: var(--ink) !important;
+}
+
+/* ---------- Counter checks: who is here + the code ---------- */
+.ad-codebox {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #f7f9fd;
+}
+
+.ad-codebox-title {
+  margin: 0 !important;
+  font-size: 13px !important;
+  font-weight: 700;
+  color: var(--muted) !important;
+}
+
+.ad-customer {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.ad-customer-photo {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f1f4fa;
+}
+
+.ad-customer-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ad-customer-info strong {
+  font-size: 17px;
+  color: var(--navy-900);
+}
+
+.ad-customer-info > span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.ad-customer-sign {
+  width: 150px;
+  height: 48px;
+  margin-top: 6px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.ad-confirm-line {
+  margin: 0 !important;
+  font-size: 15px;
+  color: var(--ink) !important;
+}
+
+@media (max-width: 480px) {
+  .ad-customer {
+    flex-direction: column;
+  }
+}
+
+/* fields that are fixed while a code is pending */
+.ad-field input:disabled {
+  background: #eef2fa;
+  color: var(--muted);
+  cursor: not-allowed;
+}

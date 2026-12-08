@@ -1,22 +1,27 @@
 import { useState } from "react";
 import axios from "axios";
 import AdminLayout from "./AdminLayout";
-import { Field, TextInput, PasswordInput, Notice, Dialog } from "./AdminKit";
+import { useCustomerCode, CustomerCodeBox } from "./CustomerCode";
+import { Field, TextInput, Notice, Dialog } from "./AdminKit";
 import { apiMessage } from "./apiError";
 
 export default function CloseAccount(props) {
-  const [user, setUser] = useState({ username: "", password: "" });
+  const [username, setUsername] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // { kind, text }
+  const cc = useCustomerCode(props.api);
 
-  const handleInputs = (e) =>
-    setUser((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const sendCode = () => cc.request({ action: "close", username });
 
-  // Closing stops the account for good, so ask once more before sending the request.
-  const ask = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     setResult(null);
+    if (!cc.sent) {
+      await sendCode();
+      return;
+    }
+    // closing stops the account for good, so ask once more before sending the request
     setConfirming(true);
   };
 
@@ -24,14 +29,17 @@ export default function CloseAccount(props) {
     setConfirming(false);
     setBusy(true);
     try {
-      const res = await axios.post(`${props.api}/admin/closeAccount`, user, {
-        withCredentials: true,
-      });
+      const res = await axios.post(
+        `${props.api}/admin/closeAccount`,
+        { username, otp: cc.code },
+        { withCredentials: true }
+      );
       setResult({ kind: "success", text: res.data.message });
-      setUser({ username: "", password: "" });
+      setUsername("");
+      cc.reset();
     } catch (err) {
       setResult({ kind: "error", text: apiMessage(err) });
-      setUser((prev) => ({ ...prev, password: "" }));
+      cc.setCode("");
     } finally {
       setBusy(false);
     }
@@ -41,47 +49,63 @@ export default function CloseAccount(props) {
     <AdminLayout
       api={props.api}
       title="Close account"
-      subtitle="Close a customer's account. Its history is kept, but it can no longer be used."
+      subtitle="Close a customer's account. Its history is kept, but it can no longer be used. The customer confirms with a code we email to them."
     >
-      <form className="ad-panel" onSubmit={ask}>
+      <form className="ad-panel" onSubmit={submit}>
         <div className="ad-form">
-          <Field label="Customer username" htmlFor="cl-username">
+          <Field
+            label="Customer username"
+            htmlFor="cl-username"
+            hint="The balance must be Rs. 0. Use Withdraw to pay out any money first."
+          >
             <TextInput
               id="cl-username"
               name="username"
-              value={user.username}
-              onChange={handleInputs}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              disabled={Boolean(cc.sent)}
             />
           </Field>
-          <Field
-            label="Customer password"
-            htmlFor="cl-password"
-            hint="The balance must be Rs. 0. Use Withdraw to pay out any money first."
-          >
-            <PasswordInput
-              id="cl-password"
-              name="password"
-              value={user.password}
-              onChange={handleInputs}
+
+          {cc.sent && (
+            <CustomerCodeBox
+              sent={cc.sent}
+              code={cc.code}
+              onCode={cc.setCode}
+              onResend={sendCode}
+              busy={cc.busy}
             />
-          </Field>
+          )}
+
           <div className="ad-actions">
             <button
               type="submit"
-              className="ad-btn ad-btn-danger"
-              disabled={busy}
+              className={`ad-btn ${cc.sent ? "ad-btn-danger" : "ad-btn-primary"}`}
+              disabled={busy || cc.busy || (cc.sent && cc.code.length < 6)}
             >
-              {busy ? "Closing..." : "Close account"}
+              {cc.sent
+                ? busy
+                  ? "Closing..."
+                  : "Close account"
+                : cc.busy
+                  ? "Sending code..."
+                  : "Send code to customer"}
             </button>
+            {cc.sent && (
+              <button type="button" className="ad-btn ad-btn-outline" onClick={cc.reset}>
+                Change details
+              </button>
+            )}
           </div>
         </div>
       </form>
+      {cc.error && <Notice kind="error">{cc.error}</Notice>}
       {result && <Notice kind={result.kind}>{result.text}</Notice>}
 
       {confirming && (
         <Dialog title="Close this account?" onClose={() => setConfirming(false)}>
           <p>
-            <strong>{user.username}</strong> will no longer be able to log in,
+            <strong>{username}</strong> will no longer be able to log in,
             send or receive money. Their account and statement stay on record.
           </p>
           <div className="ad-modal-actions">
@@ -93,11 +117,7 @@ export default function CloseAccount(props) {
             >
               Cancel
             </button>
-            <button
-              type="button"
-              className="ad-btn ad-btn-danger"
-              onClick={close}
-            >
+            <button type="button" className="ad-btn ad-btn-danger" onClick={close}>
               Close account
             </button>
           </div>

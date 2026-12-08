@@ -81,6 +81,13 @@ export default function Userdashboard(props) {
         </Notice>
       )}
 
+      {details?.frozen && (
+        <Notice kind="error">
+          Your account is frozen: you cannot send money or withdraw until the
+          bank lifts the freeze. Money can still be added. Please contact the bank.
+        </Notice>
+      )}
+
       <section className="ad-balance-card" aria-label="Balance">
         <div>
           <span>Current balance</span>

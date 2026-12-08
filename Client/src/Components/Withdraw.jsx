@@ -1,65 +1,48 @@
 import { useState } from "react";
 import axios from "axios";
 import AdminLayout from "./AdminLayout";
-import {
-  Field,
-  TextInput,
-  PasswordInput,
-  Notice,
-  Dialog,
-  rupees,
-} from "./AdminKit";
+import { useCustomerCode, CustomerCodeBox } from "./CustomerCode";
+import { Field, TextInput, Notice, rupees } from "./AdminKit";
 import { apiMessage } from "./apiError";
 
+const empty = { amount: "", username: "", remarks: "" };
+
 export default function Withdraw(props) {
-  const [user, setUser] = useState({ amount: "", username: "", password: "", remarks: "" });
-  const [details, setDetails] = useState(null);
+  const [user, setUser] = useState(empty);
   const [busy, setBusy] = useState(false);
-  const [checking, setChecking] = useState(false);
   const [result, setResult] = useState(null); // { kind, text }
+  const cc = useCustomerCode(props.api);
+  const locked = Boolean(cc.sent); // amount and customer are fixed once a code was sent
 
   const handleInputs = (e) =>
     setUser((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
-  // Optional step: show the customer's photo, name and balance before paying out.
-  const validate = async () => {
-    if (!user.username || !user.password) {
-      setResult({
-        kind: "error",
-        text: "Enter the customer's username and password first.",
-      });
-      return;
-    }
-    setChecking(true);
-    setResult(null);
-    try {
-      const res = await axios.post(`${props.api}/admin/userDetail`, user, {
-        withCredentials: true,
-      });
-      setDetails(res.data.user);
-    } catch (err) {
-      setResult({ kind: "error", text: apiMessage(err) });
-    } finally {
-      setChecking(false);
-    }
-  };
+  const sendCode = () =>
+    cc.request({ action: "withdraw", username: user.username, amount: user.amount });
 
   const submit = async (e) => {
     e.preventDefault();
-    setBusy(true);
     setResult(null);
+    if (!cc.sent) {
+      await sendCode();
+      return;
+    }
+    setBusy(true);
     try {
-      const res = await axios.post(`${props.api}/admin/withdraw`, user, {
-        withCredentials: true,
-      });
+      const res = await axios.post(
+        `${props.api}/admin/withdraw`,
+        { ...user, otp: cc.code },
+        { withCredentials: true }
+      );
       setResult({
         kind: "success",
         text: `${res.data.message} New balance: ${rupees(res.data.balance)}.`,
       });
-      setUser({ amount: "", username: "", password: "", remarks: "" });
+      setUser(empty);
+      cc.reset();
     } catch (err) {
       setResult({ kind: "error", text: apiMessage(err) });
-      setUser((prev) => ({ ...prev, password: "" }));
+      cc.setCode("");
     } finally {
       setBusy(false);
     }
@@ -69,7 +52,7 @@ export default function Withdraw(props) {
     <AdminLayout
       api={props.api}
       title="Withdraw"
-      subtitle="Pay out money from a customer's account. The customer's password is required."
+      subtitle="Pay out money from a customer's account. The customer confirms with a code we email to them."
     >
       <form className="ad-panel" onSubmit={submit}>
         <div className="ad-form">
@@ -79,14 +62,7 @@ export default function Withdraw(props) {
               name="username"
               value={user.username}
               onChange={handleInputs}
-            />
-          </Field>
-          <Field label="Customer password" htmlFor="wd-password">
-            <PasswordInput
-              id="wd-password"
-              name="password"
-              value={user.password}
-              onChange={handleInputs}
+              disabled={locked}
             />
           </Field>
           <Field label="Amount (Rs.)" htmlFor="wd-amount">
@@ -99,6 +75,7 @@ export default function Withdraw(props) {
               inputMode="decimal"
               value={user.amount}
               onChange={handleInputs}
+              disabled={locked}
             />
           </Field>
           <Field label="Remarks (optional)" htmlFor="wd-remarks" required={false}>
@@ -111,66 +88,41 @@ export default function Withdraw(props) {
               required={false}
             />
           </Field>
+
+          {cc.sent && (
+            <CustomerCodeBox
+              sent={cc.sent}
+              code={cc.code}
+              onCode={cc.setCode}
+              onResend={sendCode}
+              busy={cc.busy}
+            />
+          )}
+
           <div className="ad-actions">
             <button
               type="submit"
               className="ad-btn ad-btn-primary"
-              disabled={busy}
+              disabled={busy || cc.busy || (cc.sent && cc.code.length < 6)}
             >
-              {busy ? "Withdrawing..." : "Withdraw"}
+              {cc.sent
+                ? busy
+                  ? "Withdrawing..."
+                  : "Confirm withdrawal"
+                : cc.busy
+                  ? "Sending code..."
+                  : "Send code to customer"}
             </button>
-            <button
-              type="button"
-              className="ad-btn ad-btn-outline"
-              onClick={validate}
-              disabled={checking}
-            >
-              {checking ? "Checking..." : "Check customer first"}
-            </button>
+            {cc.sent && (
+              <button type="button" className="ad-btn ad-btn-outline" onClick={cc.reset}>
+                Change details
+              </button>
+            )}
           </div>
         </div>
       </form>
-
+      {cc.error && <Notice kind="error">{cc.error}</Notice>}
       {result && <Notice kind={result.kind}>{result.text}</Notice>}
-
-      {details && (
-        <Dialog title="Customer details" onClose={() => setDetails(null)}>
-          <div className="ad-modal-media">
-            <img src={details.image} alt="Customer" width="96" height="96" />
-            <img
-              src={details.signature}
-              alt="Signature"
-              width="140"
-              height="48"
-              style={{ alignSelf: "flex-end", objectFit: "contain" }}
-            />
-          </div>
-          <dl className="ad-dl">
-            <div>
-              <dt>Name</dt>
-              <dd>{details.name}</dd>
-            </div>
-            <div>
-              <dt>Username</dt>
-              <dd>{details.username}</dd>
-            </div>
-            <div className="is-full">
-              <dt>Balance</dt>
-              <dd>{rupees(details.amount)}</dd>
-            </div>
-          </dl>
-          <div className="ad-modal-actions">
-            <button
-              type="button"
-              className="ad-btn ad-btn-primary"
-              onClick={() => setDetails(null)}
-              autoFocus
-            >
-              Close
-            </button>
-          </div>
-        </Dialog>
-      )}
     </AdminLayout>
   );
 }

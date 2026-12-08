@@ -162,14 +162,19 @@ export default function AccountForm({ api, mode }) {
 
       toast.dismiss(toastId);
       if (res.status === 201) {
-        toast.success(`${res.data.message}. Account number: ${res.data.accountNo}`, {
-          position: "top-center",
-          autoClose: 8000,
-        });
+        toast.success(
+          res.data.accountNo
+            ? `${res.data.message}. Account number: ${res.data.accountNo}`
+            : res.data.message,
+          {
+            position: "top-center",
+            autoClose: 8000,
+          }
+        );
         setUser(emptyUser);
         setIsotpsend(false);
         setIsVerify(false);
-        if (!isAdmin) setTimeout(() => navigate("/"), 2000);
+        if (!isAdmin) setTimeout(() => navigate("/"), 4000);
       } else {
         toast.warn(res.data.message, { position: "top-center" });
       }
@@ -530,7 +535,7 @@ export default function AccountForm({ api, mode }) {
           className="af-btn af-btn-primary af-btn-lg"
           disabled={!isVerify || busy}
         >
-          {busy ? "Submitting..." : "Open account"}
+          {busy ? "Submitting..." : isAdmin ? "Open account" : "Submit application"}
         </button>
         {!isVerify && (
           <p className="af-hint">Verify your email to enable this button.</p>
@@ -574,7 +579,7 @@ export default function AccountForm({ api, mode }) {
           <p>
             {isAdmin
               ? "Enter the customer's details and set the opening balance."
-              : "Fill in your details. We'll confirm your email with a one-time code before you submit."}
+              : "Fill in your details. We'll confirm your email with a one-time code, then a bank employee reviews your application."}
           </p>
           <p className="af-required-note">
             Fields marked <span className="af-req" aria-hidden="true">*</span>{" "}

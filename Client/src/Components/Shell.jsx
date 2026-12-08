@@ -1,6 +1,6 @@
 import "../../public/CSS/Admin.css";
 import "../../public/CSS/AdminPages.css";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -19,6 +19,8 @@ export default function Shell({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const onDashboard = pathname === homePath;
 
   const logout = async () => {
     try {
@@ -96,6 +98,12 @@ export default function Shell({
       <main className="ad-main">
         <header className="ad-head">
           <div>
+            {!onDashboard && (
+              <NavLink to={homePath} className="ad-back">
+                <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                Back to dashboard
+              </NavLink>
+            )}
             <h1>{title}</h1>
             {subtitle && <p>{subtitle}</p>}
           </div>

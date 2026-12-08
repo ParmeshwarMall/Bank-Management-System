@@ -11,6 +11,12 @@ export const adminGroups = [
         text: "Register a new customer.",
       },
       {
+        to: "/applications",
+        icon: "fa-solid fa-clipboard-check",
+        label: "Applications",
+        text: "Approve or reject online sign-ups.",
+      },
+      {
         to: "/detail",
         icon: "fa-solid fa-id-card",
         label: "Customer details",
@@ -21,6 +27,12 @@ export const adminGroups = [
         icon: "fa-solid fa-user-pen",
         label: "Update details",
         text: "Change contact details or username.",
+      },
+      {
+        to: "/freeze",
+        icon: "fa-solid fa-snowflake",
+        label: "Freeze account",
+        text: "Stop money going out of an account.",
       },
       {
         to: "/close",
