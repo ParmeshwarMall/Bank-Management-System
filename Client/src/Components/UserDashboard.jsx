@@ -44,6 +44,7 @@ export default function Userdashboard(props) {
     ["Name", details.name],
     ["Father's name", details.fname],
     ["Date of birth", details.dob],
+    ["Gender", details.gender || "Not given"],
     ["Email", details.email],
     ["Contact number", details.contact],
     ["Aadhaar number", details.aadhaar],
@@ -86,6 +87,10 @@ export default function Userdashboard(props) {
           <strong>{details ? rupees(balance) : "-"}</strong>
         </div>
         <dl>
+          <div>
+            <dt>Account number</dt>
+            <dd>{details?.accountNo || "-"}</dd>
+          </div>
           <div>
             <dt>Account type</dt>
             <dd>{details?.acctype || "-"}</dd>

@@ -1,18 +1,11 @@
 import { useState } from "react";
 import axios from "axios";
-import jsPDF from "jspdf";
-import "jspdf-autotable";
 import AdminLayout from "./AdminLayout";
-import { Field, TextInput, Notice, Pager, rupees } from "./AdminKit";
+import { Field, TextInput, Notice, Pager } from "./AdminKit";
+import { TransactionTable, downloadTransactionsPdf, newestFirst } from "./TransactionTable";
 import { apiMessage } from "./apiError";
 
 const PER_PAGE = 10;
-
-// newest first (dates are stored as YYYY-MM-DD and HH:MM:SS, so they sort as text)
-const newestFirst = (list) =>
-  [...list].sort((a, b) =>
-    `${b.transdate} ${b.transtime}`.localeCompare(`${a.transdate} ${a.transtime}`)
-  );
 
 export default function TransactionHistory(props) {
   const [username, setUsername] = useState("");
@@ -64,16 +57,11 @@ export default function TransactionHistory(props) {
     }
   };
 
-  const downloadPdf = () => {
-    const doc = new jsPDF();
-    doc.text(`Transaction history: ${shownFor}`, 14, 10);
-    doc.autoTable({
-      head: [["Amount", "Mode", "Date", "Time"]],
-      body: transactions.map((t) => [t.amount, t.mode, t.transdate, t.transtime]),
-      startY: 20,
+  const downloadPdf = () =>
+    downloadTransactionsPdf({
+      title: `Transaction history: ${shownFor}`,
+      rows: transactions,
     });
-    doc.save("transactions.pdf");
-  };
 
   const totalPages = Math.ceil((transactions?.length ?? 0) / PER_PAGE);
   const rows = (transactions ?? []).slice((page - 1) * PER_PAGE, page * PER_PAGE);
@@ -144,34 +132,7 @@ export default function TransactionHistory(props) {
           ) : (
             <>
               <div className="ad-table-wrap">
-                <table className="ad-table">
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>Time</th>
-                      <th>Type</th>
-                      <th className="is-num">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((t, i) => (
-                      <tr key={t._id ?? i}>
-                        <td>{t.transdate}</td>
-                        <td>{t.transtime}</td>
-                        <td>
-                          <span
-                            className={`ad-badge ${
-                              t.mode === "Credit" ? "is-credit" : "is-debit"
-                            }`}
-                          >
-                            {t.mode}
-                          </span>
-                        </td>
-                        <td className="is-num">{rupees(t.amount)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <TransactionTable rows={rows} />
               </div>
               <Pager page={page} totalPages={totalPages} onChange={setPage} />
             </>

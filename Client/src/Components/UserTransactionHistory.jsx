@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
-import jsPDF from "jspdf";
-import "jspdf-autotable";
 import UserLayout from "./UserLayout";
-import { Notice, Pager, rupees } from "./AdminKit";
+import { Notice, Pager } from "./AdminKit";
+import { TransactionTable, downloadTransactionsPdf, newestFirst } from "./TransactionTable";
 import { apiMessage } from "./apiError";
 
 const PER_PAGE = 10;
@@ -24,14 +23,7 @@ export default function UserTransactionHistory(props) {
       const response = await axios.get(`${props.api}/user/transaction`, {
         withCredentials: true,
       });
-      // newest first (dates are stored as YYYY-MM-DD and HH:MM:SS)
-      setTransactions(
-        [...response.data.transactions].sort((a, b) =>
-          `${b.transdate} ${b.transtime}`.localeCompare(
-            `${a.transdate} ${a.transtime}`
-          )
-        )
-      );
+      setTransactions(newestFirst(response.data.transactions));
       setUsername(response.data.username);
       setPage(1);
     } catch (err) {
@@ -66,16 +58,11 @@ export default function UserTransactionHistory(props) {
     }
   };
 
-  const downloadPdf = () => {
-    const doc = new jsPDF();
-    doc.text(`Transaction history: ${username}`, 14, 10);
-    doc.autoTable({
-      head: [["Date", "Time", "Mode", "Amount"]],
-      body: transactions.map((t) => [t.transdate, t.transtime, t.mode, t.amount]),
-      startY: 20,
+  const downloadPdf = () =>
+    downloadTransactionsPdf({
+      title: `Transaction history: ${username}`,
+      rows: transactions,
     });
-    doc.save("transactions.pdf");
-  };
 
   const totalPages = Math.ceil(transactions.length / PER_PAGE);
   const rows = transactions.slice((page - 1) * PER_PAGE, page * PER_PAGE);
@@ -134,34 +121,7 @@ export default function UserTransactionHistory(props) {
                 deposit or transfer.
               </p>
             ) : (
-              <table className="ad-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Type</th>
-                    <th className="is-num">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((t, i) => (
-                    <tr key={t._id ?? i}>
-                      <td>{t.transdate}</td>
-                      <td>{t.transtime}</td>
-                      <td>
-                        <span
-                          className={`ad-badge ${
-                            t.mode === "Credit" ? "is-credit" : "is-debit"
-                          }`}
-                        >
-                          {t.mode}
-                        </span>
-                      </td>
-                      <td className="is-num">{rupees(t.amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <TransactionTable rows={rows} />
             )}
           </div>
           <Pager page={page} totalPages={totalPages} onChange={setPage} />

@@ -16,6 +16,12 @@ export const userGroups = [
         text: "See your statement, download it or email it.",
       },
       {
+        to: "/changepassword",
+        icon: "fa-solid fa-key",
+        label: "Change password",
+        text: "Choose a new password for your account.",
+      },
+      {
         to: "/updtdetail",
         icon: "fa-solid fa-user-pen",
         label: "Update details",

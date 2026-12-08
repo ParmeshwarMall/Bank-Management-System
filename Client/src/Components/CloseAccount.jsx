@@ -4,7 +4,7 @@ import AdminLayout from "./AdminLayout";
 import { Field, TextInput, PasswordInput, Notice, Dialog } from "./AdminKit";
 import { apiMessage } from "./apiError";
 
-export default function DeleteAccount(props) {
+export default function CloseAccount(props) {
   const [user, setUser] = useState({ username: "", password: "" });
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -13,18 +13,18 @@ export default function DeleteAccount(props) {
   const handleInputs = (e) =>
     setUser((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
-  // Deleting is permanent, so ask once more before sending the request.
+  // Closing stops the account for good, so ask once more before sending the request.
   const ask = (e) => {
     e.preventDefault();
     setResult(null);
     setConfirming(true);
   };
 
-  const remove = async () => {
+  const close = async () => {
     setConfirming(false);
     setBusy(true);
     try {
-      const res = await axios.post(`${props.api}/admin/deleteAccount`, user, {
+      const res = await axios.post(`${props.api}/admin/closeAccount`, user, {
         withCredentials: true,
       });
       setResult({ kind: "success", text: res.data.message });
@@ -40,22 +40,26 @@ export default function DeleteAccount(props) {
   return (
     <AdminLayout
       api={props.api}
-      title="Delete account"
-      subtitle="Permanently close a customer's account and remove their transactions."
+      title="Close account"
+      subtitle="Close a customer's account. Its history is kept, but it can no longer be used."
     >
       <form className="ad-panel" onSubmit={ask}>
         <div className="ad-form">
-          <Field label="Customer username" htmlFor="del-username">
+          <Field label="Customer username" htmlFor="cl-username">
             <TextInput
-              id="del-username"
+              id="cl-username"
               name="username"
               value={user.username}
               onChange={handleInputs}
             />
           </Field>
-          <Field label="Customer password" htmlFor="del-password">
+          <Field
+            label="Customer password"
+            htmlFor="cl-password"
+            hint="The balance must be Rs. 0. Use Withdraw to pay out any money first."
+          >
             <PasswordInput
-              id="del-password"
+              id="cl-password"
               name="password"
               value={user.password}
               onChange={handleInputs}
@@ -67,7 +71,7 @@ export default function DeleteAccount(props) {
               className="ad-btn ad-btn-danger"
               disabled={busy}
             >
-              {busy ? "Deleting..." : "Delete account"}
+              {busy ? "Closing..." : "Close account"}
             </button>
           </div>
         </div>
@@ -75,10 +79,10 @@ export default function DeleteAccount(props) {
       {result && <Notice kind={result.kind}>{result.text}</Notice>}
 
       {confirming && (
-        <Dialog title="Delete this account?" onClose={() => setConfirming(false)}>
+        <Dialog title="Close this account?" onClose={() => setConfirming(false)}>
           <p>
-            This deletes <strong>{user.username}</strong> and every transaction
-            on the account. It cannot be undone.
+            <strong>{user.username}</strong> will no longer be able to log in,
+            send or receive money. Their account and statement stay on record.
           </p>
           <div className="ad-modal-actions">
             <button
@@ -92,9 +96,9 @@ export default function DeleteAccount(props) {
             <button
               type="button"
               className="ad-btn ad-btn-danger"
-              onClick={remove}
+              onClick={close}
             >
-              Delete account
+              Close account
             </button>
           </div>
         </Dialog>

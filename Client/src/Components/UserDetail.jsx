@@ -33,8 +33,11 @@ export default function UserDetail(props) {
 
   const rows = details && [
     ["Name", details.name],
+    ["Account number", details.accountNo],
+    ["Status", details.status === "closed" ? "Closed" : "Active"],
     ["Father's name", details.fname],
     ["Date of birth", details.dob],
+    ["Gender", details.gender || "Not given"],
     ["Email", details.email],
     ["Contact number", details.contact],
     ["Aadhaar number", details.aadhaar],

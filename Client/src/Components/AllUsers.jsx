@@ -93,9 +93,11 @@ const AllUsers = (props) => {
                   <tr>
                     <th>#</th>
                     <th>Name</th>
+                    <th>Account no.</th>
                     <th>Username</th>
                     <th>Account type</th>
                     <th className="is-num">Balance</th>
+                    <th>Status</th>
                     <th>
                       <span className="visually-hidden">Details</span>
                     </th>
@@ -107,9 +109,19 @@ const AllUsers = (props) => {
                       <tr>
                         <td>{start + index + 1}</td>
                         <td>{user.name}</td>
+                        <td>{user.accountNo}</td>
                         <td>{user.username}</td>
-                        <td>{user.acctype}</td>
+                        <td>{user.acctype || "-"}</td>
                         <td className="is-num">{rupees(user.amount)}</td>
+                        <td>
+                          <span
+                            className={`ad-badge ${
+                              user.status === "closed" ? "is-debit" : "is-credit"
+                            }`}
+                          >
+                            {user.status === "closed" ? "Closed" : "Active"}
+                          </span>
+                        </td>
                         <td>
                           <button
                             type="button"
@@ -127,7 +139,7 @@ const AllUsers = (props) => {
                       </tr>
                       {expandedUserId === user._id && (
                         <tr className="ad-detail-row">
-                          <td colSpan="6">
+                          <td colSpan="8">
                             <div className="ad-profile">
                               <div className="ad-profile-media">
                                 <img
@@ -149,6 +161,10 @@ const AllUsers = (props) => {
                                 <div>
                                   <dt>Date of birth</dt>
                                   <dd>{user.dob}</dd>
+                                </div>
+                                <div>
+                                  <dt>Gender</dt>
+                                  <dd>{user.gender || "Not given"}</dd>
                                 </div>
                                 <div>
                                   <dt>Email</dt>

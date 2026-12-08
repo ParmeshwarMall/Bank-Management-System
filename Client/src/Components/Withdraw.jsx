@@ -12,7 +12,7 @@ import {
 import { apiMessage } from "./apiError";
 
 export default function Withdraw(props) {
-  const [user, setUser] = useState({ amount: "", username: "", password: "" });
+  const [user, setUser] = useState({ amount: "", username: "", password: "", remarks: "" });
   const [details, setDetails] = useState(null);
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -56,7 +56,7 @@ export default function Withdraw(props) {
         kind: "success",
         text: `${res.data.message} New balance: ${rupees(res.data.balance)}.`,
       });
-      setUser({ amount: "", username: "", password: "" });
+      setUser({ amount: "", username: "", password: "", remarks: "" });
     } catch (err) {
       setResult({ kind: "error", text: apiMessage(err) });
       setUser((prev) => ({ ...prev, password: "" }));
@@ -99,6 +99,16 @@ export default function Withdraw(props) {
               inputMode="decimal"
               value={user.amount}
               onChange={handleInputs}
+            />
+          </Field>
+          <Field label="Remarks (optional)" htmlFor="wd-remarks" required={false}>
+            <TextInput
+              id="wd-remarks"
+              name="remarks"
+              maxLength={100}
+              value={user.remarks}
+              onChange={handleInputs}
+              required={false}
             />
           </Field>
           <div className="ad-actions">

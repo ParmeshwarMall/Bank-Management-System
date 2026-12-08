@@ -5,7 +5,7 @@ import { Field, TextInput, Notice, rupees } from "./AdminKit";
 import { apiMessage } from "./apiError";
 
 export default function Deposite(props) {
-  const [user, setUser] = useState({ amount: "", username: "" });
+  const [user, setUser] = useState({ amount: "", username: "", remarks: "" });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // { kind, text }
 
@@ -24,7 +24,7 @@ export default function Deposite(props) {
         kind: "success",
         text: `Deposited ${rupees(user.amount)} to ${user.username}. New balance: ${rupees(res.data.balance)}.`,
       });
-      setUser({ amount: "", username: "" });
+      setUser({ amount: "", username: "", remarks: "" });
     } catch (err) {
       setResult({ kind: "error", text: apiMessage(err) });
     } finally {
@@ -58,6 +58,16 @@ export default function Deposite(props) {
               inputMode="decimal"
               value={user.amount}
               onChange={handleInputs}
+            />
+          </Field>
+          <Field label="Remarks (optional)" htmlFor="dep-remarks" required={false}>
+            <TextInput
+              id="dep-remarks"
+              name="remarks"
+              maxLength={100}
+              value={user.remarks}
+              onChange={handleInputs}
+              required={false}
             />
           </Field>
           <div className="ad-actions">

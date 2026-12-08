@@ -11,6 +11,7 @@ const emptyUser = {
   name: "",
   fname: "",
   dob: "",
+  gender: "Male",
   email: "",
   otp: "",
   contact: "",
@@ -26,12 +27,14 @@ const emptyUser = {
 };
 
 const accountTypes = [
-  { value: "Saving account", label: "Savings account" },
-  { value: "Salary account", label: "Salary account" },
-  { value: "Fixes deposite account", label: "Fixed deposit account" },
-  { value: "Recurring deposite account", label: "Recurring deposit account" },
-  { value: "NRI account", label: "NRI account" },
+  "Savings account",
+  "Salary account",
+  "Fixed deposit account",
+  "Recurring deposit account",
+  "NRI account",
 ];
+
+const genders = ["Male", "Female", "Other"];
 
 function Field({ label, htmlFor, hint, optional, required, full, children }) {
   return (
@@ -60,7 +63,6 @@ export default function AccountForm({ api, mode }) {
   const navigate = useNavigate();
 
   const [user, setUser] = useState(emptyUser);
-  const [gender, setGender] = useState("Male"); // shown on the form, not stored by the server
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [isotpsend, setIsotpsend] = useState(false);
   const [isVerify, setIsVerify] = useState(false);
@@ -160,7 +162,10 @@ export default function AccountForm({ api, mode }) {
 
       toast.dismiss(toastId);
       if (res.status === 201) {
-        toast.success(res.data.message, { position: "top-center" });
+        toast.success(`${res.data.message}. Account number: ${res.data.accountNo}`, {
+          position: "top-center",
+          autoClose: 8000,
+        });
         setUser(emptyUser);
         setIsotpsend(false);
         setIsVerify(false);
@@ -250,14 +255,14 @@ export default function AccountForm({ api, mode }) {
               </span>
             </span>
             <div className="af-radios">
-              {["Male", "Female"].map((g) => (
+              {genders.map((g) => (
                 <label key={g} className="af-radio">
                   <input
                     type="radio"
                     name="gender"
                     value={g}
-                    checked={gender === g}
-                    onChange={() => setGender(g)}
+                    checked={user.gender === g}
+                    onChange={handleInputs}
                   />
                   {g}
                 </label>
@@ -422,10 +427,10 @@ export default function AccountForm({ api, mode }) {
                 Select one
               </option>
               {accountTypes.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
             </select>
           </Field>
 

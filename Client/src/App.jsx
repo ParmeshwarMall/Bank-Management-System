@@ -5,7 +5,8 @@ import Balance from "./Components/Balance";
 import Deposite from "./Components/Deposite";
 import Withdraw from "./Components/Withdraw";
 import AdminMoneyTransfer from "./Components/AdminMoneyTransfer";
-import DeleteAccount from "./Components/DeleteAccount";
+import CloseAccount from "./Components/CloseAccount";
+import ChangePassword from "./Components/ChangePassword";
 import About from "./Components/About";
 import Services from "./Components/Services";
 import Contact from "./Components/Contact";
@@ -45,7 +46,7 @@ function App() {
           <Route path="/deposite" element={<Deposite api={api} />} />
           <Route path="/withdraw" element={<Withdraw api={api} />} />
           <Route path="/transfer" element={<AdminMoneyTransfer api={api} />} />
-          <Route path="/delete" element={<DeleteAccount api={api} />} />
+          <Route path="/close" element={<CloseAccount api={api} />} />
           <Route
             path="/transaction"
             element={<TransactionHistory api={api} />}
@@ -66,6 +67,10 @@ function App() {
         <Route element={<UserProtectedRoute api={api} />}>
           <Route path="/userdashboard" element={<UserDashboard api={api} />} />
           <Route path="/updtdetail" element={<UpdateDetails api={api} />} />
+          <Route
+            path="/changepassword"
+            element={<ChangePassword api={api} />}
+          />
           <Route
             path="/usertransaction"
             element={<UserTransactionHistory api={api} />}

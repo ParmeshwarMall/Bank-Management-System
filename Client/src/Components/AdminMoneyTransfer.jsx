@@ -4,7 +4,13 @@ import AdminLayout from "./AdminLayout";
 import { Field, TextInput, PasswordInput, Notice } from "./AdminKit";
 import { apiMessage } from "./apiError";
 
-const empty = { senusername: "", password: "", recusername: "", amount: "" };
+const empty = {
+  senusername: "",
+  password: "",
+  recusername: "",
+  amount: "",
+  remarks: "",
+};
 
 export default function AdminMoneyTransfer(props) {
   const [user, setUser] = useState(empty);
@@ -57,7 +63,7 @@ export default function AdminMoneyTransfer(props) {
                 onChange={handleInputs}
               />
             </Field>
-            <Field label="Receiver username" htmlFor="tr-receiver">
+            <Field label="Receiver's account number or username" htmlFor="tr-receiver">
               <TextInput
                 id="tr-receiver"
                 name="recusername"
@@ -78,6 +84,16 @@ export default function AdminMoneyTransfer(props) {
               />
             </Field>
           </div>
+          <Field label="Remarks (optional)" htmlFor="tr-remarks" required={false}>
+            <TextInput
+              id="tr-remarks"
+              name="remarks"
+              maxLength={100}
+              value={user.remarks}
+              onChange={handleInputs}
+              required={false}
+            />
+          </Field>
           <div className="ad-actions">
             <button
               type="submit"

@@ -5,7 +5,7 @@ import { Field, TextInput, Notice, rupees } from "./AdminKit";
 import { apiMessage } from "./apiError";
 
 const UserMoneyTransfer = (props) => {
-  const [user, setUser] = useState({ recusername: "", amount: "" });
+  const [user, setUser] = useState({ recusername: "", amount: "", remarks: "" });
   const [balance, setBalance] = useState(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // { kind, text }
@@ -37,7 +37,7 @@ const UserMoneyTransfer = (props) => {
         withCredentials: true,
       });
       setResult({ kind: "success", text: res.data.message });
-      setUser({ recusername: "", amount: "" });
+      setUser({ recusername: "", amount: "", remarks: "" });
       loadBalance();
     } catch (err) {
       setResult({ kind: "error", text: apiMessage(err) });
@@ -54,7 +54,7 @@ const UserMoneyTransfer = (props) => {
     >
       <form className="ad-panel" onSubmit={submit}>
         <div className="ad-form">
-          <Field label="Receiver's username" htmlFor="um-receiver">
+          <Field label="Receiver's account number or username" htmlFor="um-receiver">
             <TextInput
               id="um-receiver"
               name="recusername"
@@ -76,6 +76,16 @@ const UserMoneyTransfer = (props) => {
               inputMode="decimal"
               value={user.amount}
               onChange={handleInputs}
+            />
+          </Field>
+          <Field label="Remarks (optional)" htmlFor="um-remarks" required={false}>
+            <TextInput
+              id="um-remarks"
+              name="remarks"
+              maxLength={100}
+              value={user.remarks}
+              onChange={handleInputs}
+              required={false}
             />
           </Field>
           <div className="ad-actions">
