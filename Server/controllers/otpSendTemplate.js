@@ -37,8 +37,28 @@ const purposes = {
   },
 };
 
-export const otpEmail = (purpose, otp) => {
-  const p = purposes[purpose] ?? purposes.login;
+// A bank employee asks for a code at the counter. The email says exactly what
+// the customer is authorising, so a code for one thing cannot be passed off as another.
+const ignoreStaff =
+  "If you did not ask a bank employee for this, do not share the code and contact the bank straight away.";
+for (const [name, subject, title] of [
+  ["staff-withdraw", "Code to authorise a withdrawal", "Authorise a withdrawal"],
+  ["staff-transfer", "Code to authorise a transfer", "Authorise a transfer"],
+  ["staff-close", "Code to authorise closing your account", "Authorise closing your account"],
+  ["staff-update", "Code to authorise changing your details", "Authorise a change to your details"],
+]) {
+  purposes[name] = {
+    subject,
+    title,
+    intro: (d) =>
+      `A bank employee has asked to ${d.summary}. Give this code to them only if you are at the bank and asked for this yourself.`,
+    ignore: ignoreStaff,
+  };
+}
+
+export const otpEmail = (purpose, otp, details = {}) => {
+  const base = purposes[purpose] ?? purposes.login;
+  const p = { ...base, intro: typeof base.intro === "function" ? base.intro(details) : base.intro };
   const code = esc(otp);
 
   const body =

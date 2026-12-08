@@ -56,11 +56,15 @@ const newTxnId = () =>
 const addTransaction = (session, fields) =>
   Transaction.create([{ txnId: newTxnId(), ...stamp(), ...fields }], { session });
 
-// Why an update that matched nothing failed: the account does not exist, or is closed.
-const accountProblem = async (username, session) => {
-  const user = await User.findOne({ username }).session(session).select("status");
+// Why an update that matched nothing failed: the account does not exist, is
+// closed, or (when money is going OUT) is frozen. Returns null if it is none of those.
+const accountProblem = async (username, session, { debit = false } = {}) => {
+  const user = await User.findOne({ username }).session(session).select("status frozen");
   if (!user) return new HttpError(404, "No customer with that username.");
   if (user.status === "closed") return new HttpError(403, "This account is closed.");
+  if (debit && user.frozen) {
+    return new HttpError(403, "This account is frozen. Please contact the bank.");
+  }
   return null;
 };
 
@@ -90,12 +94,12 @@ export const depositFunds = async (username, paise, { remarks = "", type = "Depo
 export const withdrawFunds = async (username, paise, { remarks = "" } = {}) =>
   runAtomic(async (session) => {
     const user = await User.findOneAndUpdate(
-      { username, status: "active", amount: { $gte: paise } },
+      { username, status: "active", frozen: { $ne: true }, amount: { $gte: paise } },
       { $inc: { amount: -paise } },
       { new: true, session }
     );
     if (!user) {
-      throw (await accountProblem(username, session)) ?? new HttpError(422, LOW_BALANCE);
+      throw (await accountProblem(username, session, { debit: true })) ?? new HttpError(422, LOW_BALANCE);
     }
 
     await addTransaction(session, {
@@ -135,12 +139,12 @@ export const transferFunds = async (from, identifier, paise, remarks = "") => {
 
   await runAtomic(async (session) => {
     const sender = await User.findOneAndUpdate(
-      { username: from, status: "active", amount: { $gte: paise } },
+      { username: from, status: "active", frozen: { $ne: true }, amount: { $gte: paise } },
       { $inc: { amount: -paise } },
       { new: true, session }
     );
     if (!sender) {
-      throw (await accountProblem(from, session)) ?? new HttpError(422, LOW_BALANCE);
+      throw (await accountProblem(from, session, { debit: true })) ?? new HttpError(422, LOW_BALANCE);
     }
 
     const credited = await User.findOneAndUpdate(
@@ -173,22 +177,44 @@ export const transferFunds = async (from, identifier, paise, remarks = "") => {
   return { amount: paise, to: receiver.username };
 };
 
-// Creates a customer and, if they open with money, the first statement line,
-// together or not at all.
+// Inside a transaction: creates a customer and, if they open with money, the
+// first statement line.
+export const insertCustomer = async (session, doc, paise) => {
+  const [user] = await User.create([{ ...doc, amount: paise }], { session });
+  if (paise > 0) {
+    await addTransaction(session, {
+      username: doc.username,
+      amount: paise,
+      mode: "Credit",
+      type: "Opening deposit",
+      balanceAfter: paise,
+    });
+  }
+  return user;
+};
+
+// Creates a customer (and their opening statement line) together or not at all.
 export const openAccountWithBalance = (doc, paise) =>
-  runAtomic(async (session) => {
-    const [user] = await User.create([{ ...doc, amount: paise }], { session });
-    if (paise > 0) {
-      await addTransaction(session, {
-        username: doc.username,
-        amount: paise,
-        mode: "Credit",
-        type: "Opening deposit",
-        balanceAfter: paise,
-      });
-    }
-    return user;
-  });
+  runAtomic((session) => insertCustomer(session, doc, paise));
+
+// The receiver as the sender may see it before sending: the first name and the
+// initial of the last name, plus the end of the account number. Staff see the full name.
+export const receiverPreview = async (identifier, { from, full = false }) => {
+  const receiver = await findReceiver(identifier);
+  const user = await User.findById(receiver._id).select("name accountNo username status");
+  if (user.username === from) {
+    throw new HttpError(400, "You cannot send money to the same account.");
+  }
+  if (user.status === "closed") throw new HttpError(422, "That account is closed.");
+
+  const parts = String(user.name ?? "").trim().split(/\s+/);
+  const shortName = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+  return {
+    username: user.username,
+    displayName: full ? user.name : shortName,
+    accountEnd: user.accountNo ? user.accountNo.slice(-4) : "",
+  };
+};
 
 // Opening balance for a new account: empty means 0; otherwise a valid amount or 0.
 export const parseOpeningBalance = (value) => {

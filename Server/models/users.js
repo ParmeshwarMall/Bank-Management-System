@@ -28,6 +28,13 @@ const userSchema = new mongoose.Schema(
     add: String,
     status: { type: String, enum: ["active", "closed"], default: "active" },
     closedAt: Date,
+    // Frozen: nothing can be sent or paid out, but money can still arrive.
+    frozen: { type: Boolean, default: false },
+    frozenAt: Date,
+    frozenReason: String,
+    // Repeated wrong passwords lock the login for a while.
+    failedLogins: { type: Number, default: 0 },
+    lockUntil: Date,
   },
   {
     timestamps: true,
@@ -50,6 +57,7 @@ userSchema.set("toJSON", {
   transform: (doc, ret) => {
     ret.amount = ret.amount / 100;
     delete ret.__v;
+    delete ret.failedLogins;
     return ret;
   },
 });

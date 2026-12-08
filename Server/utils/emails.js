@@ -179,3 +179,120 @@ export const statementEmail = ({ name, username, accountNo, balance, transaction
 
   return { subject: "Your Bharat Bank statement", html, text };
 };
+
+// ---------- sign-up review emails ----------
+
+const note = (inner) => block(
+  `<p style="margin:0;font-size:15px;line-height:1.6;color:${colors.muted};">${inner}</p>`,
+  "16px 32px 8px 32px"
+);
+
+// Sent as soon as someone applies online.
+export const applicationReceivedEmail = ({ name, username }) => {
+  const body =
+    heading(
+      `We received your application, ${name}`,
+      "A bank employee will review it. You do not need to do anything else."
+    ) +
+    block(
+      `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:2px solid ${colors.navy};">
+        ${detailRow("Username", username)}
+        ${detailRow("Status", "Waiting for approval")}
+      </table>`,
+      "20px 32px 8px 32px"
+    ) +
+    note("We will email you again as soon as it has been reviewed. You can log in once it is approved.");
+
+  const html = emailShell({
+    title: "We received your application",
+    preview: "Your Bharat Bank application is waiting for approval.",
+    body,
+  });
+  const text = [
+    `We received your application, ${name}`,
+    "",
+    `Username: ${username}`,
+    "Status: waiting for approval",
+    "",
+    "We will email you again as soon as it has been reviewed.",
+    "",
+    `Questions? Write to ${supportEmail}.`,
+  ].join("\n");
+  return { subject: "We received your Bharat Bank application", html, text };
+};
+
+// Sent when an employee approves the application and the account is created.
+export const applicationApprovedEmail = ({ name, username, accountNo, acctype }) => {
+  const url = loginUrl();
+  const body =
+    heading(
+      `Your account is approved, ${name}`,
+      "Welcome to Bharat Bank. Your account is open and you can log in now."
+    ) +
+    block(
+      `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:2px solid ${colors.navy};">
+        ${detailRow("Account number", accountNo)}
+        ${detailRow("Username", username)}
+        ${detailRow("Account type", acctype || "Not selected")}
+      </table>
+      ${url ? button(url, "Log in to your account") : ""}`,
+      "20px 32px 8px 32px"
+    ) +
+    block(
+      `<p style="margin:0;padding:12px 14px;background:#fff6ea;border-left:4px solid ${colors.saffron};font-size:14px;line-height:1.55;color:${colors.ink};">
+        <strong>Keep your password private.</strong> Bharat Bank staff will never ask you for your password or login code.
+      </p>`,
+      "16px 32px 0 32px"
+    );
+
+  const html = emailShell({
+    title: "Your account is approved",
+    preview: `Your Bharat Bank account ${accountNo} is open.`,
+    body,
+  });
+  const text = [
+    `Your account is approved, ${name}`,
+    "",
+    `Account number: ${accountNo}`,
+    `Username: ${username}`,
+    `Account type: ${acctype || "Not selected"}`,
+    url ? `Log in: ${url}` : "",
+    "",
+    "Keep your password private. Bharat Bank staff will never ask you for it.",
+    "",
+    `Questions? Write to ${supportEmail}.`,
+  ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+  return { subject: "Your Bharat Bank account is approved", html, text };
+};
+
+// Sent when an employee rejects the application. The reason is shown to the applicant.
+export const applicationRejectedEmail = ({ name, reason }) => {
+  const body =
+    heading(
+      `About your application, ${name}`,
+      "We could not approve your application this time."
+    ) +
+    block(
+      `<p style="margin:0;padding:12px 14px;background:#fdecea;border-left:4px solid ${colors.red};font-size:15px;line-height:1.55;color:${colors.ink};">
+        <strong>Reason:</strong> ${esc(reason)}
+      </p>`,
+      "16px 32px 8px 32px"
+    ) +
+    note(`You are welcome to apply again with the correct details. If you think this is a mistake, write to <a href="mailto:${supportEmail}" style="color:#2f6fed;text-decoration:none;">${supportEmail}</a>.`);
+
+  const html = emailShell({
+    title: "About your application",
+    preview: "We could not approve your Bharat Bank application.",
+    body,
+  });
+  const text = [
+    `About your application, ${name}`,
+    "",
+    "We could not approve your application this time.",
+    `Reason: ${reason}`,
+    "",
+    "You are welcome to apply again with the correct details.",
+    `Questions? Write to ${supportEmail}.`,
+  ].join("\n");
+  return { subject: "About your Bharat Bank application", html, text };
+};

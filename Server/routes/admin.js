@@ -9,6 +9,11 @@ import {
   withdraw,
   transfer,
   closeAccount,
+  freezeAccount,
+  unfreezeAccount,
+  unlockAccount,
+  lookupReceiver,
+  requestCustomerOtp,
   transaction,
   emailTransaction,
   userDetail,
@@ -19,8 +24,13 @@ import {
   adminAuth,
 } from "../controllers/admin.js";
 import { verifyEmail } from "../controllers/user.js";
+import {
+  listApplications,
+  approveApplication,
+  rejectApplication,
+} from "../controllers/applications.js";
 import { adminMiddleware } from "../middlewares/auth.js";
-import { authLimiter, otpLimiter } from "../middlewares/rateLimit.js";
+import { authLimiter, otpLimiter, staffOtpLimiter } from "../middlewares/rateLimit.js";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -39,6 +49,14 @@ router.post("/deposite", adminMiddleware, deposite);
 router.post("/withdraw", adminMiddleware, withdraw);
 router.post("/transfer", adminMiddleware, transfer);
 router.post("/closeAccount", adminMiddleware, closeAccount);
+router.post("/freezeAccount", adminMiddleware, freezeAccount);
+router.post("/unfreezeAccount", adminMiddleware, unfreezeAccount);
+router.post("/unlockAccount", adminMiddleware, unlockAccount);
+router.post("/lookupReceiver", adminMiddleware, lookupReceiver);
+router.post("/requestCustomerOtp", adminMiddleware, staffOtpLimiter, requestCustomerOtp);
+router.get("/applications", adminMiddleware, listApplications);
+router.post("/applications/approve", adminMiddleware, approveApplication);
+router.post("/applications/reject", adminMiddleware, rejectApplication);
 router.post("/transaction", adminMiddleware, transaction);
 router.post("/emailTransaction", adminMiddleware, emailTransaction);
 router.post("/userDetail", adminMiddleware, userDetail);

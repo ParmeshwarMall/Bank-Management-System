@@ -14,7 +14,7 @@ const hashOtp = (purpose, key, otp) =>
 
 // Creates an OTP, stores only its hash on the server and emails it.
 // The OTP itself is never returned to the caller.
-export const issueOtp = async (purpose, key, email) => {
+export const issueOtp = async (purpose, key, email, details = {}) => {
   const otp = String(crypto.randomInt(100000, 1000000));
   await Otp.findOneAndUpdate(
     { purpose, key },
@@ -25,7 +25,7 @@ export const issueOtp = async (purpose, key, email) => {
     },
     { upsert: true }
   );
-  await sendMail({ to: email, ...otpEmail(purpose, otp) });
+  await sendMail({ to: email, ...otpEmail(purpose, otp, details) });
 };
 
 // Checks an OTP. With consume=true a correct OTP can't be used again.

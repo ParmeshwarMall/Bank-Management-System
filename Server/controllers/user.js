@@ -1,10 +1,11 @@
 import jwt from "jsonwebtoken";
 import User from "../models/users.js";
+import Application from "../models/applications.js";
 import Transaction from "../models/transactions.js";
 import bcrypt from "bcryptjs";
 import { issueOtp, verifyOtp } from "../utils/otp.js";
 import { cookieOptions } from "../utils/cookies.js";
-import { transferFunds, requireAmount, requireRemarks, toRupees } from "../utils/money.js";
+import { transferFunds, receiverPreview, requireAmount, requireRemarks, toRupees } from "../utils/money.js";
 import { emailHistory } from "../utils/history.js";
 import { updateProfile } from "../utils/profile.js";
 import { HttpError } from "../utils/http.js";
@@ -19,15 +20,55 @@ const setUserCookie = (res, username) => {
   res.cookie("userToken", token, cookieOptions);
 };
 
-// Finds the customer and checks the password. Throws 401 when either is wrong.
+const MAX_WRONG_PASSWORDS = 5;
+const LOCK_MINUTES = 15;
+
+// Someone who applied online has no account yet. If they know the password they
+// chose, tell them where their application stands instead of "invalid username".
+const applicantStatus = async (username, password) => {
+  const app = await Application.findOne({ username, status: { $in: ["pending", "rejected"] } }).sort({ createdAt: -1 });
+  if (!app || !(await bcrypt.compare(password, app.password))) return null;
+  return app.status === "pending"
+    ? new HttpError(403, "Your application is waiting for approval. We will email you when it is reviewed.")
+    : new HttpError(403, `Your application was not approved. Reason: ${app.reason}`);
+};
+
+// A wrong password counts. After MAX_WRONG_PASSWORDS in a row the login is
+// locked for LOCK_MINUTES, even for the right password.
+const wrongPassword = async (user) => {
+  const updated = await User.findOneAndUpdate(
+    { _id: user._id },
+    { $inc: { failedLogins: 1 } },
+    { new: true }
+  );
+  if (updated.failedLogins >= MAX_WRONG_PASSWORDS) {
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { failedLogins: 0, lockUntil: new Date(Date.now() + LOCK_MINUTES * 60 * 1000) } }
+    );
+    return new HttpError(423, `Too many wrong passwords. This account is locked for ${LOCK_MINUTES} minutes.`);
+  }
+  const left = MAX_WRONG_PASSWORDS - updated.failedLogins;
+  return new HttpError(401, `Invalid password. ${left} ${left === 1 ? "try" : "tries"} left before the account is locked.`);
+};
+
+// Finds the customer and checks the password. Throws 401 when either is wrong,
+// 423 while the account is locked and 403 when it cannot be used.
 const verifyCredentials = async (username, password) => {
   if (!isText(username) || !isText(password)) {
     throw new HttpError(401, "Invalid username");
   }
   const user = await User.findOne({ username });
-  if (!user) throw new HttpError(401, "Invalid username");
-  if (!(await bcrypt.compare(password, user.password))) {
-    throw new HttpError(401, "Invalid password");
+  if (!user) throw (await applicantStatus(username, password)) ?? new HttpError(401, "Invalid username");
+
+  if (user.lockUntil && user.lockUntil > new Date()) {
+    const minutes = Math.ceil((user.lockUntil - Date.now()) / 60000);
+    throw new HttpError(423, `Too many wrong passwords. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`);
+  }
+  if (!(await bcrypt.compare(password, user.password))) throw await wrongPassword(user);
+
+  if (user.failedLogins || user.lockUntil) {
+    await User.updateOne({ _id: user._id }, { $set: { failedLogins: 0 }, $unset: { lockUntil: 1 } });
   }
   if (user.status === "closed") throw new HttpError(403, "This account is closed.");
   return user;
@@ -82,6 +123,12 @@ export const transfer = async (req, res) => {
     message: `Sent Rs. ${toRupees(sent.amount)} to ${sent.to}.`,
     amount: toRupees(sent.amount),
   });
+};
+
+// Before money is sent: who owns this account number or username?
+export const lookupReceiver = async (req, res) => {
+  const preview = await receiverPreview(req.body.recusername, { from: req.user.username });
+  res.json({ receiver: preview });
 };
 
 export const detail = async (req, res) => {
@@ -142,6 +189,9 @@ export const passwordChange = async (req, res) => {
   }
 
   user.password = await bcrypt.hash(password, 12);
+  // the real owner proved themselves with the emailed code: lift any lock
+  user.failedLogins = 0;
+  user.lockUntil = undefined;
   await user.save();
   res.json({ message: "Password changed." });
 };
