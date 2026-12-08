@@ -29,19 +29,19 @@ Status key: `[ ]` to do, `[x]` done and tested, `[-]` skipped.
 
 ## Phase 2: Safety and trust
 
-- [ ] **11. Sign-up needs approval.** Public sign-ups stay "pending" until an admin approves or rejects. "Pending applications" list on the admin dashboard.
-- [ ] **12. Staff accounts in the database.** Hashed passwords and roles (admin, teller). The hardcoded `.env` admin goes away.
-- [ ] **13. Audit log.** Who did what and when, with an admin page. *(needs 12)*
-- [ ] **14. No customer password for admin withdraw/transfer.** The customer confirms with an emailed OTP instead. *(best with 12)*
+- [x] **11. Sign-up needs approval.** Public sign-ups stay "pending" until an admin approves or rejects. "Pending applications" list on the admin dashboard.
+- [-] **12. Staff accounts in the database.** Hashed passwords and roles (admin, teller). The hardcoded `.env` admin goes away.
+- [-] **13. Audit log.** Who did what and when, with an admin page. *(needs 12)*
+- [x] **14. No customer password for staff.** Balance and customer details need no password (photo and signature are shown to check ID). Withdraw, transfer, close and update-details need a code emailed to the customer, tied to the exact action. (Option A: single admin, so 12 and 13 are skipped.)
 - [ ] **15. Same message for wrong username or password,** so nobody can find out which usernames exist.
 - [ ] **16. Verify reCAPTCHA on the server.** *(needs the secret key)*
-- [ ] **17. Lock the account for a while after repeated wrong logins.**
+- [x] **17. Lock the account for a while after repeated wrong logins.**
 - [ ] **18. Transfer PIN and daily transfer limit.** A separate 4 or 6 digit PIN. *(needs 3)*
 - [ ] **19. Saved payees (beneficiaries).** *(needs 4)*
-- [ ] **20. Show the receiver's name before sending,** with a confirm step. *(needs 4)*
+- [x] **20. Show the receiver's name before sending,** with a confirm step. *(needs 4)*
 - [ ] **21. Email alerts.** On every debit and credit, new login, and password or email change.
 - [ ] **22. OTP check when changing email.**
-- [ ] **23. Freeze and unfreeze an account** (admin). A frozen account cannot send or pay out money.
+- [x] **23. Freeze and unfreeze an account** (admin). A frozen account cannot send or pay out money.
 
 ## Phase 3: Banking features
 
