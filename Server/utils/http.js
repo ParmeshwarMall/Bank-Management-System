@@ -13,6 +13,12 @@ export class HttpError extends Error {
   }
 }
 
+const duplicateMessages = {
+  username: "That username is already taken.",
+  aadhaar: "An account already uses this Aadhaar number.",
+  pan: "An account already uses this PAN.",
+};
+
 export const notFound = (req, res) => {
   res.status(404).json({ message: "Not found." });
 };
@@ -23,6 +29,11 @@ export const errorHandler = (err, req, res, next) => {
 
   if (err instanceof HttpError) {
     return res.status(err.status).json({ message: err.message });
+  }
+  // a unique index refused a duplicate (a race the up-front checks could not see)
+  if (err.code === 11000) {
+    const field = Object.keys(err.keyPattern ?? err.keyValue ?? {})[0];
+    return res.status(409).json({ message: duplicateMessages[field] ?? "That value is already in use." });
   }
   // body-parser: broken JSON in the request
   if (err.type === "entity.parse.failed") {

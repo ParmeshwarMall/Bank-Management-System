@@ -8,7 +8,7 @@ import {
   deposite,
   withdraw,
   transfer,
-  deleteAccount,
+  closeAccount,
   transaction,
   emailTransaction,
   userDetail,
@@ -38,7 +38,7 @@ router.post("/balance", adminMiddleware, balance);
 router.post("/deposite", adminMiddleware, deposite);
 router.post("/withdraw", adminMiddleware, withdraw);
 router.post("/transfer", adminMiddleware, transfer);
-router.post("/deleteAccount", adminMiddleware, deleteAccount);
+router.post("/closeAccount", adminMiddleware, closeAccount);
 router.post("/transaction", adminMiddleware, transaction);
 router.post("/emailTransaction", adminMiddleware, emailTransaction);
 router.post("/userDetail", adminMiddleware, userDetail);

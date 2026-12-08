@@ -4,10 +4,11 @@ import Transaction from "../models/transactions.js";
 import bcrypt from "bcryptjs";
 import { issueOtp, verifyOtp } from "../utils/otp.js";
 import { cookieOptions } from "../utils/cookies.js";
-import { transferFunds } from "../utils/money.js";
+import { transferFunds, requireAmount, requireRemarks, toRupees } from "../utils/money.js";
 import { emailHistory } from "../utils/history.js";
 import { updateProfile } from "../utils/profile.js";
 import { HttpError } from "../utils/http.js";
+import { requirePassword, requireEmail } from "../utils/validate.js";
 
 const isText = (v) => typeof v === "string" && v.length > 0;
 
@@ -28,6 +29,7 @@ const verifyCredentials = async (username, password) => {
   if (!(await bcrypt.compare(password, user.password))) {
     throw new HttpError(401, "Invalid password");
   }
+  if (user.status === "closed") throw new HttpError(403, "This account is closed.");
   return user;
 };
 
@@ -56,7 +58,7 @@ export const login = async (req, res) => {
 export const transaction = async (req, res) => {
   const transactions = await Transaction.find({
     username: req.user.username,
-  });
+  }).sort({ createdAt: -1 });
   res.json({ transactions, username: req.user.username });
 };
 
@@ -68,12 +70,18 @@ export const emailTransaction = async (req, res) => {
 };
 
 export const transfer = async (req, res) => {
-  const { recusername, amount } = req.body;
-  if (!isText(recusername)) {
-    throw new HttpError(400, "Enter the receiver's username.");
-  }
-  const sent = await transferFunds(req.user.username, recusername, amount);
-  res.json({ message: `Sent Rs. ${sent} to ${recusername}.`, amount: sent });
+  const { recusername, amount, remarks } = req.body;
+  const paise = requireAmount(amount);
+  const sent = await transferFunds(
+    req.user.username,
+    recusername, // a username or a 12-digit account number
+    paise,
+    requireRemarks(remarks)
+  );
+  res.json({
+    message: `Sent Rs. ${toRupees(sent.amount)} to ${sent.to}.`,
+    amount: toRupees(sent.amount),
+  });
 };
 
 export const detail = async (req, res) => {
@@ -87,12 +95,6 @@ export const detail = async (req, res) => {
 // The account being edited always comes from the login token, never the body.
 export const updateDetails = async (req, res) => {
   const result = await updateProfile(req.user.username, req.body);
-  if (result.status === "invalid") {
-    throw new HttpError(404, "Account not found.");
-  }
-  if (result.status === "exists") {
-    throw new HttpError(409, "That username is already taken.");
-  }
   // the token holds the old username, so issue a new one
   if (result.renamed) setUserCookie(res, result.username);
   res.json({ message: "Your details have been updated." });
@@ -110,10 +112,9 @@ export const verifyUser = async (req, res) => {
 
 // Registration email verification (used by the public and admin account forms).
 export const verifyEmail = async (req, res) => {
-  const { email } = req.body;
-  if (!isText(email)) throw new HttpError(400, "Enter an email address.");
+  const email = requireEmail(req.body.email);
 
-  await issueOtp("register", email.toLowerCase(), email);
+  await issueOtp("register", email, email);
   res.json({ message: "OTP sent successfully" });
 };
 
@@ -131,12 +132,8 @@ export const checkOtp = async (req, res) => {
 // Forgot password, step 2: needs the emailed OTP, checked on the server.
 export const passwordChange = async (req, res) => {
   const { username, password, otp } = req.body;
-  if (!isText(username) || !isText(password)) {
-    throw new HttpError(400, "Enter your username and a new password.");
-  }
-  if (password.length < 6) {
-    throw new HttpError(400, "Password must be at least 6 characters.");
-  }
+  if (!isText(username)) throw new HttpError(400, "Enter your username.");
+  requirePassword(password);
   const user = await User.findOne({ username });
   if (!user) throw new HttpError(404, "No account with that username.");
 
@@ -147,6 +144,28 @@ export const passwordChange = async (req, res) => {
   user.password = await bcrypt.hash(password, 12);
   await user.save();
   res.json({ message: "Password changed." });
+};
+
+// A logged-in customer changes their own password: needs the current one.
+export const changePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  if (!isText(currentPassword)) {
+    throw new HttpError(400, "Enter your current password.");
+  }
+  requirePassword(newPassword);
+  if (newPassword === currentPassword) {
+    throw new HttpError(400, "Choose a password different from the current one.");
+  }
+
+  const user = await User.findOne({ username: req.user.username });
+  if (!user) throw new HttpError(404, "Account not found.");
+  if (!(await bcrypt.compare(currentPassword, user.password))) {
+    throw new HttpError(401, "Your current password is wrong.");
+  }
+
+  user.password = await bcrypt.hash(newPassword, 12);
+  await user.save();
+  res.json({ message: "Your password has been changed." });
 };
 
 export const logout = async (req, res) => {

@@ -6,6 +6,8 @@ import cookieParser from "cookie-parser";
 import { v2 as cloudinary } from "cloudinary";
 import { noSqlGuard } from "./middlewares/noSqlGuard.js";
 import { notFound, errorHandler } from "./utils/http.js";
+import { requireMigrated } from "./utils/migrations.js";
+import { ensureIndexes } from "./utils/indexes.js";
 const app = express();
 const port = process.env.PORT || 8000;
 
@@ -45,14 +47,18 @@ app.use(noSqlGuard);
 const mongoUrl = process.env.MONGO_URL;
 
 main()
-  .then(() => {
+  .then(async () => {
     console.log("Connection success");
+    await ensureIndexes();
   })
   .catch((err) => console.log(err));
 
 async function main() {
   await mongoose.connect(mongoUrl);
 }
+
+// nothing may touch money until the database has been migrated (npm run migrate:apply)
+app.use(requireMigrated);
 
 app.use("/user", userRoutes);
 app.use("/admin", adminRoutes);

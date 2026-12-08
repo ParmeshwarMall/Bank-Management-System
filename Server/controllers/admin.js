@@ -10,18 +10,29 @@ import { verifyOtp } from "../utils/otp.js";
 import { cookieOptions } from "../utils/cookies.js";
 import {
   requireAmount,
-  logTransaction,
-  creditUser,
-  debitUser,
+  requireRemarks,
+  parseOpeningBalance,
+  depositFunds,
+  withdrawFunds,
   transferFunds,
-  LOW_BALANCE,
+  openAccountWithBalance,
+  toRupees,
 } from "../utils/money.js";
-import { HttpError } from "../utils/http.js";
 import { emailHistory } from "../utils/history.js";
 import { welcomeEmail } from "../utils/emails.js";
 import { updateProfile } from "../utils/profile.js";
-
-const isText = (v) => typeof v === "string" && v.length > 0;
+import { HttpError } from "../utils/http.js";
+import { accountTypes, genders } from "../utils/accountTypes.js";
+import { uniqueAccountNo } from "../utils/accountNumber.js";
+import {
+  isText,
+  requireText,
+  requireEmail,
+  requirePhone,
+  requireAadhaar,
+  requirePassword,
+  requireOneOf,
+} from "../utils/validate.js";
 
 // Compares two strings without leaking timing information.
 const safeEqual = (a, b) => {
@@ -71,116 +82,82 @@ const uploadToCloudinary = (fileBuffer, folderName) => {
   });
 };
 
+// Refuses a new account whose username, Aadhaar or PAN is already in use.
+// Email is allowed to repeat: family members often share one address.
+const assertNotInUse = async ({ username, aadhaar, pan }) => {
+  if (await User.exists({ username })) {
+    throw new HttpError(409, "That username is already taken.");
+  }
+  if (await User.exists({ aadhaar })) {
+    throw new HttpError(409, "An account already uses this Aadhaar number.");
+  }
+  if (pan && (await User.exists({ pan }))) {
+    throw new HttpError(409, "An account already uses this PAN.");
+  }
+};
+
 // Shared by the admin "open account" form and the public registration form.
 // Both need a server-verified email OTP. Only the admin may set an opening
 // balance; public registrations always start with 0.
 const createAccount = (isAdmin) => async (req, res) => {
-  try {
-    const {
-      name,
-      fname,
-      dob,
-      email,
-      contact,
-      aadhaar,
-      pan,
-      username,
-      password,
-      acctype,
-      amount,
-      add,
-      otp,
-    } = req.body;
+  const b = req.body;
+  const fields = {
+    name: requireText(b.name, "the full name", 100),
+    fname: requireText(b.fname, "the father's name", 100),
+    dob: requireText(b.dob, "the date of birth", 20),
+    gender: requireOneOf(b.gender, genders, "a gender"),
+    email: requireEmail(b.email),
+    contact: requirePhone(b.contact),
+    aadhaar: requireAadhaar(b.aadhaar),
+    pan: isText(b.pan) ? requireText(b.pan, "a PAN", 10).toUpperCase() : undefined,
+    username: requireText(b.username, "a username", 40),
+    acctype: requireOneOf(b.acctype, accountTypes, "an account type"),
+    add: requireText(b.add, "an address", 200),
+  };
+  const password = requirePassword(b.password);
+  const openingBalance = isAdmin ? parseOpeningBalance(b.amount) : 0;
 
-    if (!isText(username) || !isText(password) || !isText(email)) {
-      return res
-        .status(400)
-        .json({ message: "Username, password and email are required" });
-    }
-
-    if (!req.files || !req.files.image || !req.files.signature) {
-      return res
-        .status(400)
-        .json({ message: "Image and Signature are required" });
-    }
-
-    let openingBalance = 0;
-    if (isAdmin && amount !== undefined && amount !== "") {
-      openingBalance = Number(amount);
-      if (!Number.isFinite(openingBalance) || openingBalance < 0) {
-        return res.status(400).json({ message: "Invalid opening amount" });
-      }
-    }
-
-    const userExist = await User.findOne({ username });
-    if (userExist) {
-      return res.status(400).json({ message: "Username already exists" });
-    }
-
-    if (!(await verifyOtp("register", email.toLowerCase(), otp))) {
-      return res
-        .status(400)
-        .json({ message: "Email verification failed or OTP expired" });
-    }
-
-    const hashPass = await bcrypt.hash(password, 12);
-
-    // Upload Image & Signature to Cloudinary
-    const imageUrl = await uploadToCloudinary(
-      req.files.image[0].buffer,
-      "BankManagementSystem_Image"
-    );
-    const signatureUrl = await uploadToCloudinary(
-      req.files.signature[0].buffer,
-      "BankManagementSystem_Image"
-    );
-
-    // Save User Data in MongoDB
-    const newUser = new User({
-      name,
-      fname,
-      dob,
-      email,
-      contact,
-      aadhaar,
-      pan,
-      username,
-      password: hashPass,
-      image: imageUrl,
-      signature: signatureUrl,
-      acctype,
-      amount: openingBalance,
-      add,
-    });
-
-    await newUser.save();
-
-    if (openingBalance > 0) {
-      await logTransaction(username, openingBalance, "Credit");
-    }
-
-    // Send Welcome Email (a mail failure must not undo a created account)
-    try {
-      await sendMail({
-        to: email,
-        ...welcomeEmail({
-          name,
-          username,
-          acctype,
-          balance: openingBalance,
-        }),
-      });
-    } catch (mailErr) {
-      console.error("Welcome email failed:", mailErr);
-    }
-
-    res.status(201).json({
-      message: "Account Open successfully",
-    });
-  } catch (err) {
-    console.error("Error processing form submission:", err);
-    res.status(500).json({ message: "Internal Server Error" });
+  if (!req.files || !req.files.image || !req.files.signature) {
+    throw new HttpError(400, "Image and Signature are required");
   }
+
+  await assertNotInUse(fields);
+
+  if (!(await verifyOtp("register", fields.email, b.otp))) {
+    throw new HttpError(400, "Email verification failed or OTP expired");
+  }
+
+  const hashPass = await bcrypt.hash(password, 12);
+
+  // Upload Image & Signature to Cloudinary
+  const [image, signature] = await Promise.all([
+    uploadToCloudinary(req.files.image[0].buffer, "BankManagementSystem_Image"),
+    uploadToCloudinary(req.files.signature[0].buffer, "BankManagementSystem_Image"),
+  ]);
+
+  const accountNo = await uniqueAccountNo((no) => User.exists({ accountNo: no }));
+  await openAccountWithBalance(
+    { ...fields, accountNo, password: hashPass, image, signature },
+    openingBalance
+  );
+
+  // Send Welcome Email (a mail failure must not undo a created account)
+  try {
+    await sendMail({
+      to: fields.email,
+      ...welcomeEmail({
+        name: fields.name,
+        username: fields.username,
+        accountNo,
+        acctype: fields.acctype,
+        balance: toRupees(openingBalance),
+      }),
+    });
+  } catch (mailErr) {
+    console.error("Welcome email failed:", mailErr);
+  }
+
+  res.status(201).json({ message: "Account Open successfully", accountNo });
 };
 
 export const form = createAccount(true);
@@ -206,60 +183,64 @@ export const balance = async (req, res) => {
   const user = await findCustomer(username, password);
   res.json({
     message: `Current balance of ${user.username}`,
-    balance: user.amount,
+    balance: toRupees(user.amount),
   });
 };
 
 export const deposite = async (req, res) => {
-  const { amount, username } = req.body;
-  const value = requireAmount(amount);
+  const { amount, username, remarks } = req.body;
+  const paise = requireAmount(amount);
   if (!isText(username)) throw new HttpError(400, "Enter the customer's username.");
 
-  const user = await creditUser(username, value);
-  if (!user) throw new HttpError(404, "No customer with that username.");
-
-  await logTransaction(username, value, "Credit");
-  res.json({ message: "Deposit successful.", balance: user.amount });
+  const user = await depositFunds(username, paise, { remarks: requireRemarks(remarks) });
+  res.json({ message: "Deposit successful.", balance: toRupees(user.amount) });
 };
 
 export const withdraw = async (req, res) => {
-  const { amount, username, password } = req.body;
-  const value = requireAmount(amount);
+  const { amount, username, password, remarks } = req.body;
+  const paise = requireAmount(amount);
   await findCustomer(username, password);
 
-  const updated = await debitUser(username, value);
-  if (!updated) throw new HttpError(422, LOW_BALANCE);
-
-  await logTransaction(username, value, "Debit");
-  res.json({ message: "Withdrawal successful.", balance: updated.amount });
+  const user = await withdrawFunds(username, paise, { remarks: requireRemarks(remarks) });
+  res.json({ message: "Withdrawal successful.", balance: toRupees(user.amount) });
 };
 
 export const transfer = async (req, res) => {
-  const { senusername, password, recusername, amount } = req.body;
+  const { senusername, password, recusername, amount, remarks } = req.body;
+  const paise = requireAmount(amount);
   await findCustomer(senusername, password);
-  if (!isText(recusername)) {
-    throw new HttpError(400, "Enter the receiver's username.");
-  }
-  const sent = await transferFunds(senusername, recusername, amount);
+
+  const sent = await transferFunds(senusername, recusername, paise, requireRemarks(remarks));
   res.json({
-    message: `Transferred Rs. ${sent} from ${senusername} to ${recusername}.`,
-    amount: sent,
+    message: `Transferred Rs. ${toRupees(sent.amount)} from ${senusername} to ${sent.to}.`,
+    amount: toRupees(sent.amount),
   });
 };
 
-export const deleteAccount = async (req, res) => {
+// Closing keeps the account and its whole history, but nothing can be done with
+// it any more. The balance must be paid out first.
+export const closeAccount = async (req, res) => {
   const { username, password } = req.body;
   const user = await findCustomer(username, password);
 
-  await user.deleteOne();
-  await Transaction.deleteMany({ username });
-  res.json({ message: `The account ${username} has been deleted.` });
+  if (user.status === "closed") throw new HttpError(409, "This account is already closed.");
+  if (user.amount > 0) {
+    throw new HttpError(
+      422,
+      `Pay out the remaining balance of Rs. ${toRupees(user.amount)} (Withdraw) before closing the account.`
+    );
+  }
+
+  user.status = "closed";
+  user.closedAt = new Date();
+  await user.save();
+  res.json({ message: `The account ${username} has been closed.` });
 };
 
 export const transaction = async (req, res) => {
   const { username } = req.body;
   await findCustomer(username);
-  const transactions = await Transaction.find({ username });
+  const transactions = await Transaction.find({ username }).sort({ createdAt: -1 });
   res.json({ transactions });
 };
 
@@ -275,33 +256,29 @@ export const emailTransaction = async (req, res) => {
 export const updateUserDetails = async (req, res) => {
   const { ousername } = req.body;
   await findCustomer(ousername);
-
-  const result = await updateProfile(ousername, req.body);
-  if (result.status === "exists") {
-    throw new HttpError(409, "That username is already taken.");
-  }
+  await updateProfile(ousername, req.body);
   res.json({ message: "Details updated." });
 };
 
 export const userDetail = async (req, res) => {
   const { username, password } = req.body;
   const user = await findCustomer(username, password);
-  const { password: _hash, ...safeUser } = user.toObject();
+  const { password: _hash, ...safeUser } = user.toJSON();
   res.json({ user: safeUser });
 };
 
 export const allUsers = async (req, res) => {
-  const users = await User.find().select("-password");
+  const users = await User.find().select("-password").sort({ createdAt: 1 });
   const totalTransactions = await Transaction.countDocuments();
   res.json({
     users,
-    totalUsers: users.length,
+    totalUsers: users.filter((u) => u.status === "active").length,
     totalTransactions,
   });
 };
 
 export const allTransactions = async (req, res) => {
-  const transactions = await Transaction.find();
+  const transactions = await Transaction.find().sort({ createdAt: -1 });
   res.json({ transactions });
 };
 

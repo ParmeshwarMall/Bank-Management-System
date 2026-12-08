@@ -1,28 +1,38 @@
 import User from "../models/users.js";
 import Transaction from "../models/transactions.js";
-
-const isText = (v) => typeof v === "string" && v.length > 0;
+import { HttpError } from "./http.js";
+import { isText, requireEmail, requirePhone, requireText } from "./validate.js";
+import { runAtomic } from "./db.js";
 
 // Shared by the customer ("my details") and admin ("edit a customer") flows.
-// Returns "ok", "invalid" (no such user) or "exists" (new username taken),
-// plus the final username so the caller can refresh a login token.
+// Every field is optional; only the ones given are changed. Throws an
+// HttpError (400 bad value, 404 no such customer, 409 username taken).
+// Returns { renamed, username } so the caller can refresh a login token.
 export const updateProfile = async (current, { nusername, email, contact, add }) => {
   const user = await User.findOne({ username: current });
-  if (!user) return { status: "invalid" };
+  if (!user) throw new HttpError(404, "Account not found.");
 
-  const rename = isText(nusername) && nusername !== current;
-  if (rename && (await User.exists({ username: nusername }))) {
-    return { status: "exists" };
-  }
-
-  if (rename) user.username = nusername;
-  if (isText(email)) user.email = email;
-  if (contact) user.contact = contact;
-  if (isText(add)) user.add = add;
-  await user.save();
-
+  const rename = isText(nusername) && nusername.trim() !== current;
   if (rename) {
-    await Transaction.updateMany({ username: current }, { username: nusername });
+    const username = requireText(nusername, "a username", 40);
+    if (await User.exists({ username })) {
+      throw new HttpError(409, "That username is already taken.");
+    }
+    user.username = username;
   }
-  return { status: "ok", renamed: rename, username: user.username };
+
+  if (isText(email)) user.email = requireEmail(email);
+  if (contact) user.contact = requirePhone(contact);
+  if (isText(add)) user.add = requireText(add, "an address", 200);
+
+  // the username on statement rows must follow a rename, in the same step
+  await runAtomic(async (session) => {
+    await user.save({ session });
+    if (rename) {
+      await Transaction.updateMany({ username: current }, { username: user.username }, { session });
+      await Transaction.updateMany({ counterparty: current }, { counterparty: user.username }, { session });
+    }
+  });
+
+  return { renamed: rename, username: user.username };
 };

@@ -13,6 +13,7 @@ import {
   verifyEmail,
   checkOtp,
   passwordChange,
+  changePassword,
   logout,
   userAuth,
 } from "../controllers/user.js";
@@ -35,6 +36,7 @@ router.post("/verifyUser", otpLimiter, verifyUser);
 router.post("/verifyEmail", otpLimiter, verifyEmail);
 router.post("/checkOtp", authLimiter, checkOtp);
 router.post("/passwordChange", authLimiter, passwordChange);
+router.post("/changePassword", userMiddleware, authLimiter, changePassword);
 router.post(
   "/register",
   authLimiter,

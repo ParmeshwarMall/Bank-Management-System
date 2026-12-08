@@ -6,7 +6,9 @@
   "type": "module",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js"
+    "dev": "nodemon index.js",
+    "migrate": "node scripts/migrate-foundation.js",
+    "migrate:apply": "node scripts/migrate-foundation.js --apply"
   },
   "author": "parmeshwar",
   "license": "ISC",

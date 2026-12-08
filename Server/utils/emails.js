@@ -18,7 +18,7 @@ const detailRow = (label, value) => `
         </tr>`;
 
 // Sent when an account has been opened.
-export const welcomeEmail = ({ name, username, acctype, balance }) => {
+export const welcomeEmail = ({ name, username, accountNo, acctype, balance }) => {
   const url = loginUrl();
 
   const body =
@@ -28,6 +28,7 @@ export const welcomeEmail = ({ name, username, acctype, balance }) => {
     ) +
     block(
       `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:2px solid ${colors.navy};">
+        ${detailRow("Account number", accountNo)}
         ${detailRow("Username", username)}
         ${detailRow("Account type", acctype || "Not selected")}
         ${detailRow("Opening balance", rupees(balance))}
@@ -62,6 +63,7 @@ export const welcomeEmail = ({ name, username, acctype, balance }) => {
     "",
     "Your account is open and ready to use.",
     "",
+    `Account number: ${accountNo}`,
     `Username: ${username}`,
     `Account type: ${acctype || "Not selected"}`,
     `Opening balance: ${rupees(balance)}`,
@@ -82,7 +84,7 @@ export const welcomeEmail = ({ name, username, acctype, balance }) => {
 const MAX_ROWS = 50;
 
 // Sent when a customer (or the bank on their behalf) asks for the statement by email.
-export const statementEmail = ({ name, username, balance, transactions }) => {
+export const statementEmail = ({ name, username, accountNo, balance, transactions }) => {
   // newest first (dates are stored as YYYY-MM-DD and HH:MM:SS, so they sort as text)
   const sorted = [...transactions].sort((a, b) =>
     `${b.transdate} ${b.transtime}`.localeCompare(`${a.transdate} ${a.transtime}`)
@@ -97,12 +99,16 @@ export const statementEmail = ({ name, username, balance, transactions }) => {
   const rows = shown
     .map((t) => {
       const credit = t.mode === "Credit";
+      const detail = [t.type, t.counterparty && `${credit ? "from" : "to"} ${t.counterparty}`, t.remarks]
+        .filter(Boolean)
+        .join(" · ");
+      const cell = `padding:10px 6px;border-bottom:1px solid ${colors.line};font-size:13px;`;
       return `
         <tr>
-          <td style="padding:10px 6px;border-bottom:1px solid ${colors.line};font-size:13px;color:${colors.ink};white-space:nowrap;">${esc(t.transdate)}</td>
-          <td style="padding:10px 6px;border-bottom:1px solid ${colors.line};font-size:13px;color:${colors.muted};white-space:nowrap;">${esc(t.transtime)}</td>
-          <td style="padding:10px 6px;border-bottom:1px solid ${colors.line};font-size:13px;font-weight:bold;color:${credit ? colors.green : colors.red};">${esc(t.mode)}</td>
-          <td align="right" style="padding:10px 6px;border-bottom:1px solid ${colors.line};font-size:13px;font-weight:bold;color:${colors.ink};white-space:nowrap;">${esc(rupees(t.amount))}</td>
+          <td style="${cell}color:${colors.ink};white-space:nowrap;">${esc(t.transdate)}<br><span style="color:${colors.muted};">${esc(t.transtime)}</span></td>
+          <td style="${cell}color:${colors.ink};">${esc(detail || t.mode)}</td>
+          <td align="right" style="${cell}font-weight:bold;color:${credit ? colors.green : colors.red};white-space:nowrap;">${credit ? "+" : "-"}${esc(rupees(t.amount))}</td>
+          <td align="right" style="${cell}color:${colors.muted};white-space:nowrap;">${t.balanceAfter == null ? "" : esc(rupees(t.balanceAfter))}</td>
         </tr>`;
     })
     .join("");
@@ -111,9 +117,9 @@ export const statementEmail = ({ name, username, balance, transactions }) => {
     ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:2px solid ${colors.navy};">
         <tr style="background:#f1f4fa;">
           <th align="left" style="padding:10px 6px;font-size:12px;color:${colors.muted};">Date</th>
-          <th align="left" style="padding:10px 6px;font-size:12px;color:${colors.muted};">Time</th>
-          <th align="left" style="padding:10px 6px;font-size:12px;color:${colors.muted};">Type</th>
+          <th align="left" style="padding:10px 6px;font-size:12px;color:${colors.muted};">Details</th>
           <th align="right" style="padding:10px 6px;font-size:12px;color:${colors.muted};">Amount</th>
+          <th align="right" style="padding:10px 6px;font-size:12px;color:${colors.muted};">Balance</th>
         </tr>${rows}
       </table>`
     : `<p style="margin:0;padding:20px 0;font-size:15px;color:${colors.muted};">There are no transactions on this account yet.</p>`;
@@ -126,7 +132,7 @@ export const statementEmail = ({ name, username, balance, transactions }) => {
   const body =
     heading(
       "Your transaction history",
-      `Hello ${esc(name)}, here is the statement for <strong>${esc(username)}</strong> as of ${esc(generated)}.`
+      `Hello ${esc(name)}, here is the statement for account <strong>${esc(accountNo)}</strong> (${esc(username)}) as of ${esc(generated)}.`
     ) +
     block(
       `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#eef2fa;border:1px solid ${colors.line};border-radius:8px;">
@@ -155,12 +161,14 @@ export const statementEmail = ({ name, username, balance, transactions }) => {
   });
 
   const text = [
-    `Transaction history for ${username} (${generated})`,
+    `Transaction history for account ${accountNo} (${username}), ${generated}`,
     `Current balance: ${rupees(balance)}`,
     `Transactions: ${sorted.length}`,
     "",
     ...shown.map(
-      (t) => `${t.transdate} ${t.transtime}  ${t.mode.padEnd(6)}  ${rupees(t.amount)}`
+      (t) =>
+        `${t.transdate} ${t.transtime}  ${t.mode.padEnd(6)}  ${rupees(t.amount)}` +
+        (t.balanceAfter == null ? "" : `  (balance ${rupees(t.balanceAfter)})`)
     ),
     sorted.length > shown.length
       ? `\nShowing the latest ${shown.length} of ${sorted.length}.`
